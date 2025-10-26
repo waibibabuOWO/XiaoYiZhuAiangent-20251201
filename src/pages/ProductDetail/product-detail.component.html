@@ -1,0 +1,95 @@
+<div class="product-detail-container">
+  <div *ngIf="isLoading" class="loading-container">
+    <div class="loading-spinner"></div>
+    <p>加载中...</p>
+  </div>
+
+  <div *ngIf="error" class="error-container">
+    <p class="error-message">{{ error }}</p>
+    <button (click)="loadProductDetail()" class="retry-button">重试</button>
+  </div>
+
+  <div *ngIf="product && !isLoading" class="product-content">
+    <!-- 产品头部信息 -->
+    <div class="product-header">
+      <a routerLink="/dashboard" class="back-button">返回</a>
+      <h1 class="product-title">{{ product.name }}</h1>
+    </div>
+
+    <!-- 产品图片和基本信息 -->
+    <div class="product-main">
+      <div class="product-images">
+        <div *ngFor="let image of product.images" class="image-item">
+          <img [src]="image" [alt]="product.name" class="product-image" />
+        </div>
+      </div>
+
+      <div class="product-info">
+        <div class="price-section">
+          <span class="current-price">¥{{ product.price }}</span>
+          <span class="original-price" *ngIf="product.original_price && product.original_price > product.price">
+            ¥{{ product.original_price }}
+          </span>
+        </div>
+
+        <div class="stock-info">
+          <span>库存: {{ product.stock }}</span>
+        </div>
+
+        <!-- 规格选择 -->
+        <div class="specs-section" *ngIf="product.specs">
+          <h3>选择规格</h3>
+          <div *ngFor="let (specType, specOptions) of product.specs" class="spec-group">
+            <label class="spec-label">{{ specType }}</label>
+            <div class="spec-options">
+              <button
+                *ngFor="let option of specOptions"
+                class="spec-option"
+                [class.selected]="selectedSpecs[specType] === option"
+                (click)="onSpecChange(specType, option)"
+              >
+                {{ option }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 操作按钮 -->
+        <div class="action-buttons">
+          <button class="favorite-button" (click)="onAddToFavorites()">
+            <span [class.active]="product.isFavorite">{{ product.isFavorite ? '已收藏' : '收藏' }}</span>
+          </button>
+          <button class="consult-button" (click)="onConsultService()">
+            咨询客服
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 产品详细描述 -->
+    <div class="product-description">
+      <h3>产品详情</h3>
+      <div [innerHTML]="product.description"></div>
+    </div>
+
+    <!-- 评价部分 -->
+    <div class="product-reviews">
+      <h3>用户评价</h3>
+      <div *ngIf="product.reviews && product.reviews.length > 0" class="reviews-list">
+        <div *ngFor="let review of product.reviews" class="review-item">
+          <div class="review-header">
+            <span class="reviewer-name">{{ review.userName }}</span>
+            <span class="review-date">{{ review.date }}</span>
+          </div>
+          <div class="review-content">{{ review.content }}</div>
+          <div class="review-rating">
+            <span *ngFor="let i of [1,2,3,4,5]" class="star" [class.filled]="i <= review.rating">★</span>
+          </div>
+        </div>
+      </div>
+      <div *ngIf="!product.reviews || product.reviews.length === 0" class="no-reviews">
+        暂无评价
+      </div>
+    </div>
+  </div>
+</div>

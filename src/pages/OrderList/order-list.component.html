@@ -1,0 +1,86 @@
+<div class="order-list-container">
+  <div class="page-header">
+    <h1>我的订单</h1>
+    <a routerLink="/dashboard" class="back-button">返回首页</a>
+  </div>
+
+  <div *ngIf="isLoading" class="loading-container">
+    <div class="loading-spinner"></div>
+    <p>加载中...</p>
+  </div>
+
+  <div *ngIf="error" class="error-container">
+    <p class="error-message">{{ error }}</p>
+    <button (click)="loadOrders()" class="retry-button">重试</button>
+  </div>
+
+  <!-- 订单状态筛选 -->
+  <div class="filter-section" *ngIf="!isLoading">
+    <div class="filter-buttons">
+      <button
+        *ngFor="let option of statusOptions"
+        class="filter-button"
+        [class.active]="selectedStatus === option.value"
+        (click)="onStatusChange(option.value)"
+      >
+        {{ option.label }}
+      </button>
+    </div>
+  </div>
+
+  <!-- 订单列表 -->
+  <div class="orders-container" *ngIf="!isLoading && !error">
+    <div *ngIf="filteredOrders.length === 0" class="empty-state">
+      <p>暂无订单记录</p>
+    </div>
+
+    <div *ngFor="let order of filteredOrders" class="order-card">
+      <div class="order-header">
+        <div class="order-info">
+          <span class="order-id">订单号: {{ order.id }}</span>
+          <span class="order-date">{{ formatDate(order.created_at) }}</span>
+        </div>
+        <span class="order-status" [class]="getStatusClass(order.status)">
+          {{ getStatusText(order.status) }}
+        </span>
+      </div>
+
+      <div class="order-content">
+        <div class="order-items">
+          <div *ngFor="let item of order.items.slice(0, 3)" class="order-item">
+            <div class="item-image" *ngIf="item.images && item.images.length > 0">
+              <img [src]="item.images[0]" [alt]="item.name" />
+            </div>
+            <div class="item-info">
+              <div class="item-name">{{ item.name }}</div>
+              <div class="item-spec" *ngIf="item.specs">{{ item.specs }}</div>
+              <div class="item-price-quantity">
+                <span class="item-price">¥{{ formatPrice(item.price) }}</span>
+                <span class="item-quantity">x{{ item.quantity }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="order-summary">
+          <div class="items-summary" *ngIf="order.items.length > 3">
+            共{{ order.items.length }}件商品
+          </div>
+          <div class="order-amount">
+            实付: <span class="amount-value">¥{{ formatPrice(order.total_amount) }}</span>
+          </div>
+          <div class="order-actions">
+            <button class="consult-button" (click)="onConsultOrder(order)">
+              订单咨询
+            </button>
+            <!-- 可以根据订单状态添加不同的操作按钮 -->
+          </div>
+        </div>
+      </div>
+
+      <div class="order-footer">
+        <button class="view-details-button">查看详情</button>
+      </div>
+    </div>
+  </div>
+</div>
