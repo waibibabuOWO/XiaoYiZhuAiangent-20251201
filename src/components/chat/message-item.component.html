@@ -1,0 +1,90 @@
+<div class="message-item" [ngClass]="{
+  'user-message': isUserMessage,
+  'assistant-message': isAssistantMessage,
+  'system-message': isSystemMessage
+}">
+  <!-- 用户消息布局 -->
+  <div *ngIf="isUserMessage" class="message-container user">
+    <div class="message-content">
+      <div class="message-bubble">
+        <p>{{ message.content }}</p>
+        
+        <!-- 附件显示 -->
+        <div *ngIf="message.attachments && message.attachments.length > 0" class="attachments">
+          <div 
+            *ngFor="let attachment of message.attachments" 
+            class="attachment-item"
+            [ngClass]="attachment.type"
+          >
+            <button mat-icon-button (click)="previewAttachment(attachment)">
+              <mat-icon>
+                {{ attachment.type === 'image' ? 'image' : 
+                   attachment.type === 'document' ? 'description' : 'attach_file' }}
+              </mat-icon>
+            </button>
+            <span>{{ attachment.name || '附件' }}</span>
+            <button mat-icon-button (click)="downloadAttachment(attachment)">
+              <mat-icon>download</mat-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="message-meta">
+        <span class="time">{{ timeDisplay }}</span>
+        <mat-icon *ngIf="message.status" class="status-icon" [ngClass]="message.status">
+          {{ getStatusIcon() }}
+        </mat-icon>
+      </div>
+    </div>
+    <div *ngIf="showAvatar" class="avatar">{{ getSenderAvatar() }}</div>
+  </div>
+
+  <!-- 助手消息布局 -->
+  <div *ngIf="isAssistantMessage" class="message-container assistant">
+    <div *ngIf="showAvatar" class="avatar">{{ getSenderAvatar() }}</div>
+    <div class="message-content">
+      <div class="message-bubble">
+        <p>{{ message.content }}</p>
+        
+        <!-- 附件显示 -->
+        <div *ngIf="message.attachments && message.attachments.length > 0" class="attachments">
+          <div 
+            *ngFor="let attachment of message.attachments" 
+            class="attachment-item"
+            [ngClass]="attachment.type"
+          >
+            <button mat-icon-button (click)="previewAttachment(attachment)">
+              <mat-icon>
+                {{ attachment.type === 'image' ? 'image' : 
+                   attachment.type === 'document' ? 'description' : 'attach_file' }}
+              </mat-icon>
+            </button>
+            <span>{{ attachment.name || '附件' }}</span>
+            <button mat-icon-button (click)="downloadAttachment(attachment)">
+              <mat-icon>download</mat-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="message-meta">
+        <span class="sender">{{ getSenderName() }}</span>
+        <span class="time">{{ timeDisplay }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 系统消息布局 -->
+  <div *ngIf="isSystemMessage" class="message-container system">
+    <div class="system-bubble">
+      <p>{{ message.content }}</p>
+      <span class="time">{{ timeDisplay }}</span>
+    </div>
+  </div>
+
+  <!-- 消息操作菜单 (可以通过右键或悬停显示) -->
+  <div class="message-actions">
+    <button mat-icon-button (click)="copyMessage()" title="复制">
+      <mat-icon>content_copy</mat-icon>
+    </button>
+  </div>
+</div>

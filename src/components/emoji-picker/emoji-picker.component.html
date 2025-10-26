@@ -1,0 +1,39 @@
+<div class="emoji-picker-container" *ngIf="visible">
+  <div class="emoji-picker-header">
+    <button mat-button class="close-button" (click)="closePicker()">
+      关闭
+    </button>
+  </div>
+  
+  <div class="emoji-search">
+    <input 
+      matInput 
+      placeholder="搜索表情" 
+      [(ngModel)]="searchQuery"
+      (input)="onSearchInput()"
+    >
+  </div>
+  
+  <div class="emoji-categories">
+    <button 
+      mat-button 
+      class="category-button"
+      (click)="selectCategory('people')"
+      [class.active]="selectedCategory === 'people'"
+    >
+      人物
+    </button>
+  </div>
+  
+  <div class="emoji-grid">
+    <button 
+      *ngFor="let emoji of simpleEmojis" 
+      mat-button 
+      class="emoji-button"
+      (click)="selectEmoji(emoji)"
+      title="{{getEmojiName(emoji)}}"
+    >
+      {{emoji}}
+    </button>
+  </div>
+</div>

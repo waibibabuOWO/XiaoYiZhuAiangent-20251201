@@ -1,0 +1,61 @@
+<div class="login-container">
+  <mat-card class="login-card">
+    <mat-card-header>
+      <mat-card-title>销售助手登录</mat-card-title>
+      <mat-card-subtitle>请输入您的账号信息</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <form (ngSubmit)="onSubmit()" #loginForm="ngForm">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>邮箱</mat-label>
+          <input 
+            matInput 
+            type="email" 
+            [(ngModel)]="email" 
+            name="email" 
+            required 
+            placeholder="请输入邮箱地址"
+          >
+        </mat-form-field>
+        
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>密码</mat-label>
+          <input 
+            matInput 
+            type="password" 
+            [(ngModel)]="password" 
+            name="password" 
+            required 
+            placeholder="请输入密码"
+          >
+        </mat-form-field>
+        
+        <button 
+          mat-raised-button 
+          color="primary" 
+          type="submit" 
+          class="full-width"
+          [disabled]="isLoading"
+        >
+          {{ isLoading ? '登录中...' : '登录' }}
+        </button>
+        
+        <button 
+          mat-raised-button 
+          color="accent" 
+          class="full-width mt-2"
+          (click)="skipLogin()"
+          [disabled]="isLoading"
+        >
+          跳过登录
+        </button>
+      </form>
+    </mat-card-content>
+    <mat-card-footer>
+      <div class="footer-links">
+        <a href="#">忘记密码？</a>
+        <a href="#" (click)="goToRegister($event)">立即注册</a>
+      </div>
+    </mat-card-footer>
+  </mat-card>
+</div>

@@ -1,0 +1,149 @@
+.settings-container {
+  padding: 20px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.page-header h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.settings-card,
+.about-card {
+  margin-bottom: 24px;
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.setting-item {
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 16px;
+  transition: box-shadow 0.2s;
+  
+  &:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  }
+}
+
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.setting-info {
+  flex: 1;
+  margin-right: 16px;
+}
+
+.setting-info h3 {
+  margin: 0 0 4px 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.setting-description {
+  margin: 0;
+  font-size: 14px;
+  color: #666;
+}
+
+.boolean-setting .setting-row {
+  align-items: center;
+}
+
+.select-setting mat-form-field,
+mat-form-field {
+  min-width: 200px;
+  max-width: 300px;
+}
+
+.about-card mat-card-header {
+  padding-bottom: 16px;
+}
+
+.about-card mat-card-content {
+  line-height: 1.6;
+}
+
+.about-card p {
+  margin: 0 0 16px 0;
+}
+
+.about-card ul {
+  margin: 0 0 16px 0;
+  padding-left: 24px;
+}
+
+.about-card li {
+  margin-bottom: 8px;
+}
+
+// 响应式设计
+@media (max-width: 768px) {
+  .settings-container {
+    padding: 16px;
+  }
+  
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .header-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  
+  .setting-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .setting-info {
+    margin-right: 0;
+    margin-bottom: 12px;
+  }
+  
+  mat-form-field {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .settings-container {
+    padding: 12px;
+  }
+  
+  .setting-item {
+    padding: 12px;
+  }
+  
+  .setting-info h3 {
+    font-size: 15px;
+  }
+  
+  .setting-description {
+    font-size: 13px;
+  }
+}

@@ -1,0 +1,84 @@
+<div class="chat-console">
+  <div class="conversations-panel">
+    <div class="search-bar">
+      <mat-form-field class="search-input">
+        <mat-icon matPrefix>search</mat-icon>
+        <input 
+          matInput 
+          placeholder="搜索对话" 
+          [(ngModel)]="searchQuery"
+          (keyup.enter)="searchConversations()"
+        >
+      </mat-form-field>
+    </div>
+    
+    <div class="tab-container">
+        <mat-tab-group>
+          <mat-tab label="全部对话"></mat-tab>
+          <mat-tab label="未读消息"></mat-tab>
+        </mat-tab-group>
+      </div>
+    
+    <div class="conversation-list">
+      <div 
+        *ngFor="let conversation of conversations"
+        class="conversation-item"
+        [class.selected]="conversation.id === selectedConversation?.id"
+        (click)="selectConversation(conversation)"
+      >
+        <div class="avatar">{{ conversation.customer_name?.charAt(0) || 'C' }}</div>
+        <div class="conversation-details">
+          <div class="conversation-header">
+            <span class="customer-name">{{ conversation.customer_name || '客户' }}</span>
+            <span class="last-time">{{ conversation.last_message_time }}</span>
+          </div>
+          <div class="conversation-content">
+            <span class="last-message">{{ conversation.last_message }}</span>
+            <span *ngIf="conversation.unread_count > 0" class="unread-badge">
+                <mat-badge [matBadge]="conversation.unread_count" matBadgeOverlap="false">
+                <mat-icon>notifications</mat-icon>
+              </mat-badge>
+            </span>
+          </div>
+          <div class="conversation-tags">
+            <span *ngFor="let tag of conversation.tags" class="tag">{{ tag }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chat-panel">
+    <div *ngIf="!selectedConversation" class="no-conversation">
+      <mat-icon>chat_bubble_outline</mat-icon>
+      <h3>选择一个对话开始聊天</h3>
+      <p>或者创建一个新的聊天会话</p>
+    </div>
+    
+    <div *ngIf="selectedConversation" class="chat-content">
+      <div class="chat-header">
+        <div class="customer-info">
+          <h2>{{ selectedConversation.customer_name || '客户' }}</h2>
+          <p>最近活跃: {{ selectedConversation.last_message_time }}
+        </div>
+        <div class="chat-actions">
+          <button mat-icon-button><mat-icon>phone</mat-icon></button>
+          <button mat-icon-button><mat-icon>video_call</mat-icon></button>
+          <button mat-icon-button><mat-icon>info</mat-icon></button>
+        </div>
+      </div>
+      
+      <div class="message-list" #messageList>
+        <app-message-item 
+          *ngFor="let message of messages; let i = index"
+          [message]="convertMessageForDisplay(message)"
+          [showAvatar]="i === 0 || message.sender_type !== messages[i-1].sender_type"
+        ></app-message-item>
+      </div>
+      
+      <div class="message-input-wrapper">
+        <app-message-input (sendMessage)="handleSendMessage($event)"></app-message-input>
+      </div>
+    </div>
+  </div>
+</div>

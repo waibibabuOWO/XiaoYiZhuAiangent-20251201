@@ -1,0 +1,262 @@
+<div class="profile-container">
+  <div class="page-header">
+    <h1>个人资料</h1>
+    <div class="header-actions">
+      <button 
+        *ngIf="isEditing" 
+        mat-button 
+        (click)="cancelEditing()"
+      >
+        取消
+      </button>
+      <button 
+        *ngIf="isEditing" 
+        mat-raised-button 
+        color="primary" 
+        (click)="saveProfile(profileForm)"
+      >
+        保存
+      </button>
+      <button 
+        *ngIf="!isEditing" 
+        mat-raised-button 
+        color="primary" 
+        (click)="startEditing()"
+      >
+        编辑资料
+      </button>
+      <button 
+        *ngIf="!isEditing" 
+        mat-button 
+        color="accent" 
+        (click)="changePassword()"
+      >
+        修改密码
+      </button>
+    </div>
+  </div>
+
+  <form #profileForm="ngForm">
+    <div class="profile-content">
+      <!-- 左侧：头像和基本信息 -->
+      <mat-card class="profile-card">
+        <mat-card-content>
+          <div class="avatar-section">
+            <div class="avatar-container">
+              <img 
+                [src]="userProfile.avatar" 
+                alt="用户头像" 
+                class="user-avatar"
+              >
+              <div *ngIf="isEditing" class="avatar-upload-overlay">
+                <label for="avatar-upload">
+                  <mat-icon>photo_camera</mat-icon>
+                  <input 
+                    id="avatar-upload" 
+                    type="file" 
+                    accept="image/*" 
+                    (change)="onAvatarChange($event)"
+                    style="display: none;"
+                  >
+                </label>
+              </div>
+            </div>
+            <div class="user-status">
+              <span class="status-dot" [ngClass]="getStatusColor()"></span>
+              <span>{{ getStatusLabel() }}</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>姓名</mat-label>
+              <input 
+                matInput 
+                [(ngModel)]="userProfile.name" 
+                name="name" 
+                [readonly]="!isEditing"
+                required
+              >
+            </mat-form-field>
+          </div>
+
+          <div class="form-group">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>邮箱</mat-label>
+              <input 
+                matInput 
+                [(ngModel)]="userProfile.email" 
+                name="email" 
+                type="email"
+                [readonly]="!isEditing"
+                required
+              >
+            </mat-form-field>
+          </div>
+
+          <div class="form-group">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>手机号</mat-label>
+              <input 
+                matInput 
+                [(ngModel)]="userProfile.phone" 
+                name="phone" 
+                [readonly]="!isEditing"
+                required
+              >
+            </mat-form-field>
+          </div>
+
+          <div class="form-group">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>职位</mat-label>
+              <input 
+                matInput 
+                [(ngModel)]="userProfile.position" 
+                name="position" 
+                [readonly]="!isEditing"
+              >
+            </mat-form-field>
+          </div>
+
+          <div class="form-group">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>部门</mat-label>
+              <input 
+                matInput 
+                [(ngModel)]="userProfile.department" 
+                name="department" 
+                [readonly]="!isEditing"
+              >
+            </mat-form-field>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- 右侧：详细信息 -->
+      <div class="detail-section">
+        <mat-card class="detail-card">
+          <mat-card-title>详细信息</mat-card-title>
+          <mat-card-content>
+            <div class="form-group">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>入职日期</mat-label>
+                <input 
+                  matInput 
+                  [matDatepicker]="picker" 
+                  [(ngModel)]="userProfile.joinDate" 
+                  name="joinDate"
+                  [readonly]="!isEditing"
+                >
+                <mat-datepicker-toggle matIconSuffix [for]="picker" [disabled]="!isEditing"></mat-datepicker-toggle>
+                <mat-datepicker #picker></mat-datepicker>
+              </mat-form-field>
+            </div>
+
+            <div class="form-group">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>工作时间</mat-label>
+                <input 
+                  matInput 
+                  [(ngModel)]="userProfile.workingHours" 
+                  name="workingHours" 
+                  [readonly]="!isEditing"
+                >
+              </mat-form-field>
+            </div>
+
+            <div class="form-group">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>专业技能</mat-label>
+                <mat-select 
+                  [(ngModel)]="userProfile.skills" 
+                  name="skills" 
+                  multiple
+                  [disabled]="!isEditing"
+                >
+                  <mat-option 
+                    *ngFor="let option of skillOptions" 
+                    [value]="option.value"
+                  >
+                    {{ option.label }}
+                  </mat-option>
+                </mat-select>
+                <mat-hint *ngIf="!isEditing">{{ getSkillLabels() }}</mat-hint>
+              </mat-form-field>
+            </div>
+
+            <div class="form-group">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>语言能力</mat-label>
+                <mat-select 
+                  [(ngModel)]="userProfile.languages" 
+                  name="languages" 
+                  multiple
+                  [disabled]="!isEditing"
+                >
+                  <mat-option 
+                    *ngFor="let option of languageOptions" 
+                    [value]="option.value"
+                  >
+                    {{ option.label }}
+                  </mat-option>
+                </mat-select>
+                <mat-hint *ngIf="!isEditing">{{ getLanguageLabels() }}</mat-hint>
+              </mat-form-field>
+            </div>
+
+            <div class="form-group">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>当前状态</mat-label>
+                <mat-select 
+                  [(ngModel)]="userProfile.status" 
+                  name="status"
+                  [disabled]="!isEditing"
+                >
+                  <mat-option 
+                    *ngFor="let option of statusOptions" 
+                    [value]="option.value"
+                    [ngClass]="option.color"
+                  >
+                    {{ option.label }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="account-card">
+          <mat-card-title>账户信息</mat-card-title>
+          <mat-card-content>
+            <mat-list>
+              <mat-list-item>
+                <mat-icon matListItemIcon>account_circle</mat-icon>
+                <div matListItemTitle>用户ID</div>
+                <div matListItemLine>{{ userProfile.id }}</div>
+              </mat-list-item>
+              <mat-divider></mat-divider>
+              <mat-list-item>
+                <mat-icon matListItemIcon>access_time</mat-icon>
+                <div matListItemTitle>最后登录</div>
+                <div matListItemLine>2024-01-15 09:30:45</div>
+              </mat-list-item>
+              <mat-divider></mat-divider>
+              <mat-list-item>
+                <mat-icon matListItemIcon>device_hub</mat-icon>
+                <div matListItemTitle>登录设备</div>
+                <div matListItemLine>Chrome / Windows 10</div>
+              </mat-list-item>
+              <mat-divider></mat-divider>
+              <mat-list-item>
+                <mat-icon matListItemIcon>lock</mat-icon>
+                <div matListItemTitle>密码修改</div>
+                <div matListItemLine>上次修改：2023-12-20</div>
+              </mat-list-item>
+            </mat-list>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </div>
+  </form>
+</div>

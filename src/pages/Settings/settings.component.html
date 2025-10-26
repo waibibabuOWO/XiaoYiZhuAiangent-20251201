@@ -1,0 +1,122 @@
+<div class="settings-container">
+  <div class="page-header">
+    <h1>系统设置</h1>
+  </div>
+  
+  <mat-card class="settings-card">
+    <mat-tab-group [(selectedIndex)]="selectedTabIndex">
+      <mat-tab label="系统设置">
+        <div class="settings-list">
+          <div *ngFor="let setting of systemSettings" class="setting-item" [ngClass]="setting.type + '-setting'">
+            <div class="setting-row">
+              <div class="setting-info">
+                <h3>{{ setting.name }}</h3>
+                <p class="setting-description">{{ setting.description }}</p>
+              </div>
+              
+              <!-- 布尔类型设置 -->
+              <mat-slide-toggle *ngIf="setting.type === 'boolean'" 
+                [checked]="setting.value"
+                (change)="onSettingChange(setting, $event)">
+              </mat-slide-toggle>
+              
+              <!-- 数字类型设置 -->
+              <mat-form-field *ngIf="setting.type === 'number'">
+                <input matInput 
+                  type="number" 
+                  [value]="setting.value"
+                  (input)="onSettingChange(setting, $event)">
+              </mat-form-field>
+              
+              <!-- 选择类型设置 -->
+              <mat-form-field *ngIf="setting.type === 'select'">
+                <mat-select 
+                  [value]="setting.value"
+                  (selectionChange)="onSettingChange(setting, $event)">
+                  <mat-option *ngFor="let option of setting.options" [value]="option.value">
+                    {{ option.label }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+          </div>
+        </div>
+        
+        <div class="header-actions" style="margin-top: 24px; padding: 0 16px 16px;">
+          <button mat-button color="warn" (click)="restoreDefaults(systemSettings)">
+            恢复默认设置
+          </button>
+          <button mat-raised-button color="primary" (click)="saveSettings(systemSettings)">
+            保存设置
+          </button>
+        </div>
+      </mat-tab>
+      
+      <mat-tab label="通知设置">
+        <div class="settings-list">
+          <div *ngFor="let setting of notificationSettings" class="setting-item" [ngClass]="setting.type + '-setting'">
+            <div class="setting-row">
+              <div class="setting-info">
+                <h3>{{ setting.name }}</h3>
+                <p class="setting-description">{{ setting.description }}</p>
+              </div>
+              
+              <!-- 布尔类型设置 -->
+              <mat-slide-toggle *ngIf="setting.type === 'boolean'" 
+                [checked]="setting.value"
+                (change)="onSettingChange(setting, $event)">
+              </mat-slide-toggle>
+              
+              <!-- 数字类型设置 -->
+              <mat-form-field *ngIf="setting.type === 'number'">
+                <input matInput 
+                  type="number" 
+                  [value]="setting.value"
+                  (input)="onSettingChange(setting, $event)">
+              </mat-form-field>
+              
+              <!-- 选择类型设置 -->
+              <mat-form-field *ngIf="setting.type === 'select'">
+                <mat-select 
+                  [value]="setting.value"
+                  (selectionChange)="onSettingChange(setting, $event)">
+                  <mat-option *ngFor="let option of setting.options" [value]="option.value">
+                    {{ option.label }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+          </div>
+        </div>
+        
+        <div class="header-actions" style="margin-top: 24px; padding: 0 16px 16px;">
+          <button mat-button color="warn" (click)="restoreDefaults(notificationSettings)">
+            恢复默认设置
+          </button>
+          <button mat-raised-button color="primary" (click)="saveSettings(notificationSettings)">
+            保存设置
+          </button>
+        </div>
+      </mat-tab>
+      
+      <mat-tab label="关于">
+        <mat-card class="about-card">
+          <mat-card-header>
+            <mat-card-title>关于销售助手系统</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <p>销售助手是一款集成AI功能的客户服务管理系统，旨在帮助企业提高客户服务效率，提升客户满意度。</p>
+            <p>主要功能特点：</p>
+            <ul>
+              <li>实时客户聊天功能，支持消息推送</li>
+              <li>AI助手自动回复，智能处理常见问题</li>
+              <li>数据分析功能，提供客户服务报告</li>
+              <li>个性化设置，满足不同企业需求</li>
+            </ul>
+            <p>版本：1.0.0</p>
+          </mat-card-content>
+        </mat-card>
+      </mat-tab>
+    </mat-tab-group>
+  </mat-card>
+</div>

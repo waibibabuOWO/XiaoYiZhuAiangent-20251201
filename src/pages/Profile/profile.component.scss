@@ -1,0 +1,189 @@
+.profile-container {
+  padding: 20px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.page-header h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.profile-content {
+  display: grid;
+  grid-template-columns: 350px 1fr;
+  gap: 24px;
+}
+
+.profile-card {
+  height: fit-content;
+}
+
+.avatar-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.avatar-container {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid #e0e0e0;
+  margin-bottom: 12px;
+}
+
+.user-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-upload-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.3s;
+  cursor: pointer;
+
+  &:hover {
+    opacity: 1;
+  }
+
+  mat-icon {
+    color: white;
+    font-size: 32px;
+    width: 32px;
+    height: 32px;
+  }
+}
+
+.user-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: #999;
+
+  &.success {
+    background-color: #4caf50;
+  }
+  
+  &.warn {
+    background-color: #ff9800;
+  }
+  
+  &.accent {
+    background-color: #2196f3;
+  }
+  
+  &.error {
+    background-color: #f44336;
+  }
+}
+
+.form-group {
+  margin-bottom: 16px;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.detail-card,
+.account-card {
+  height: fit-content;
+}
+
+.account-card mat-card-title {
+  margin-bottom: 8px;
+}
+
+.account-card mat-list-item {
+  height: auto;
+  padding: 8px 0;
+}
+
+.account-card mat-divider {
+  margin: 0;
+}
+
+// 响应式设计
+@media (max-width: 1024px) {
+  .profile-content {
+    grid-template-columns: 1fr;
+  }
+  
+  .profile-card {
+    max-width: 400px;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .profile-container {
+    padding: 16px;
+  }
+  
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .header-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  
+  .profile-card {
+    max-width: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .avatar-container {
+    width: 100px;
+    height: 100px;
+  }
+  
+  .avatar-upload-overlay mat-icon {
+    font-size: 24px;
+    width: 24px;
+    height: 24px;
+  }
+}

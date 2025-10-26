@@ -1,0 +1,149 @@
+<div class="analytics-container">
+  <div class="page-header">
+    <h1>数据分析</h1>
+    <div class="header-actions">
+      <mat-form-field appearance="outline">
+        <mat-label>时间范围</mat-label>
+        <mat-select [(ngModel)]="dateRange" (change)="onDateRangeChange()">
+          <mat-option value="day">今日</mat-option>
+          <mat-option value="week">本周</mat-option>
+          <mat-option value="month">本月</mat-option>
+          <mat-option value="quarter">本季度</mat-option>
+          <mat-option value="year">本年</mat-option>
+          <mat-option value="custom">自定义</mat-option>
+        </mat-select>
+      </mat-form-field>
+      
+      <div *ngIf="dateRange === 'custom'" class="custom-date-range">
+        <mat-form-field appearance="outline">
+          <mat-label>开始日期</mat-label>
+          <input 
+            matInput 
+            [matDatepicker]="startPicker" 
+            [(ngModel)]="customStartDate"
+            (dateChange)="onCustomDateRangeChange()"
+          >
+          <mat-datepicker-toggle matIconSuffix [for]="startPicker"></mat-datepicker-toggle>
+          <mat-datepicker #startPicker></mat-datepicker>
+        </mat-form-field>
+        
+        <mat-form-field appearance="outline">
+          <mat-label>结束日期</mat-label>
+          <input 
+            matInput 
+            [matDatepicker]="endPicker" 
+            [(ngModel)]="customEndDate"
+            (dateChange)="onCustomDateRangeChange()"
+          >
+          <mat-datepicker-toggle matIconSuffix [for]="endPicker"></mat-datepicker-toggle>
+          <mat-datepicker #endPicker></mat-datepicker>
+        </mat-form-field>
+      </div>
+      
+      <button mat-raised-button color="primary" (click)="exportReport()">
+        <mat-icon>file_download</mat-icon> 导出报告
+      </button>
+    </div>
+  </div>
+
+  <mat-tab-group [(selectedIndex)]="selectedTabIndex">
+    <mat-tab label="统计概览">
+      <div class="stats-grid">
+        <mat-card class="stat-card">
+          <mat-card-title>总对话数</mat-card-title>
+          <mat-card-content>
+            <div class="stat-value">{{ summaryStats.totalConversations }}</div>
+            <div class="stat-change">+12% 较上期</div>
+          </mat-card-content>
+        </mat-card>
+        
+        <mat-card class="stat-card">
+          <mat-card-title>新增对话</mat-card-title>
+          <mat-card-content>
+            <div class="stat-value">{{ summaryStats.newConversations }}</div>
+            <div class="stat-change">+5% 较上期</div>
+          </mat-card-content>
+        </mat-card>
+        
+        <mat-card class="stat-card">
+          <mat-card-title>平均响应时间</mat-card-title>
+          <mat-card-content>
+            <div class="stat-value">{{ formatResponseTime(summaryStats.avgResponseTime) }}</div>
+            <div class="stat-change">-8% 较上期</div>
+          </mat-card-content>
+        </mat-card>
+        
+        <mat-card class="stat-card">
+          <mat-card-title>客户满意度</mat-card-title>
+          <mat-card-content>
+            <div class="stat-value">{{ summaryStats.satisfactionRate }}%</div>
+            <div class="stat-change">+3% 较上期</div>
+          </mat-card-content>
+        </mat-card>
+        
+        <mat-card class="stat-card">
+          <mat-card-title>AI处理率</mat-card-title>
+          <mat-card-content>
+            <div class="stat-value">{{ summaryStats.aiHandledRate }}%</div>
+            <div class="stat-change">+6% 较上期</div>
+          </mat-card-content>
+        </mat-card>
+        
+        <mat-card class="stat-card">
+          <mat-card-title>高峰时段</mat-card-title>
+          <mat-card-content>
+            <div class="stat-value">{{ getPeakHoursText() }}</div>
+            <div class="stat-label">用户活跃高峰</div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </mat-tab>
+    
+    <mat-tab label="趋势分析">
+      <mat-card class="chart-card">
+        <mat-card-title>对话数量趋势</mat-card-title>
+        <mat-card-content>
+          <div class="chart-container">
+            <!-- 这里将放置图表组件 -->
+            <div class="chart-placeholder">对话趋势图表</div>
+            <!-- 实际项目中可以使用Chart.js或其他图表库 -->
+            <pre>{{ conversationTrendData | json }}</pre>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </mat-tab>
+    
+    <mat-tab label="客户满意度">
+      <mat-card class="chart-card">
+        <mat-card-title>客户满意度分布</mat-card-title>
+        <mat-card-content>
+          <div class="chart-container">
+            <!-- 这里将放置图表组件 -->
+            <div class="chart-placeholder">满意度分布图表</div>
+            <!-- 实际项目中可以使用Chart.js或其他图表库 -->
+            <pre>{{ satisfactionData | json }}</pre>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </mat-tab>
+    
+    <mat-tab label="详细报告">
+      <mat-card class="report-card">
+        <mat-card-title>详细数据分析报告</mat-card-title>
+        <mat-card-content>
+          <div class="report-content">
+            <p>此页面将显示详细的数据分析报告，包括：</p>
+            <ul>
+              <li>对话分类统计</li>
+              <li>常见问题分析</li>
+              <li>客户群体分析</li>
+              <li>转化率分析</li>
+              <li>响应质量评估</li>
+            </ul>
+            <p>数据正在加载中...</p>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </mat-tab>
+  </mat-tab-group>
+</div>

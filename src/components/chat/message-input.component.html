@@ -1,0 +1,48 @@
+<div class="message-input-container">
+  <div class="input-actions">
+    <button mat-icon-button (click)="uploadAttachment()" title="上传附件">
+      <mat-icon>attach_file</mat-icon>
+    </button>
+    <button mat-icon-button (click)="showEmojis()" title="表情">
+      <mat-icon>sentiment_satisfied</mat-icon>
+    </button>
+    <button mat-icon-button (click)="insertQuickReply()" title="快捷回复">
+      <mat-icon>reply</mat-icon>
+    </button>
+    <span class="action-hint">{{ isExpanded ? 'Ctrl+Enter 发送' : 'Enter 发送, Shift+Enter 换行' }}</span>
+  </div>
+  
+  <div class="input-wrapper">
+    <mat-form-field 
+      appearance="outline" 
+      class="message-textarea"
+      [class.expanded]="isExpanded"
+    >
+      <textarea
+        matInput
+        [(ngModel)]="messageText"
+        placeholder="输入消息..."
+        (keydown)="onKeyDown($event)"
+        rows="1"
+        [rows]="isExpanded ? 5 : 1"
+      ></textarea>
+      <button 
+        matSuffix 
+        mat-icon-button 
+        (click)="toggleExpand()"
+        title="展开/收起"
+      >
+        <mat-icon>{{ isExpanded ? 'keyboard_arrow_down' : 'keyboard_arrow_up' }}</mat-icon>
+      </button>
+    </mat-form-field>
+    
+    <button 
+      mat-raised-button 
+      color="primary" 
+      (click)="onSend()"
+      class="send-button"
+    >
+      发送
+    </button>
+  </div>
+</div>

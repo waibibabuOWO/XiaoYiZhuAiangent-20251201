@@ -1,0 +1,86 @@
+<div class="register-container">
+  <mat-card class="register-card">
+    <mat-card-header>
+      <mat-card-title>销售助手注册</mat-card-title>
+      <mat-card-subtitle>创建您的账号</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <form (ngSubmit)="onSubmit()" #registerForm="ngForm">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>姓名</mat-label>
+          <input 
+            matInput 
+            type="text" 
+            [(ngModel)]="name" 
+            name="name" 
+            required 
+            placeholder="请输入您的姓名"
+          >
+        </mat-form-field>
+        
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>邮箱</mat-label>
+          <input 
+            matInput 
+            type="email" 
+            [(ngModel)]="email" 
+            name="email" 
+            required 
+            placeholder="请输入邮箱地址"
+          >
+        </mat-form-field>
+        
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>手机号</mat-label>
+          <input 
+            matInput 
+            type="tel" 
+            [(ngModel)]="phone" 
+            name="phone" 
+            placeholder="请输入手机号（可选）"
+          >
+        </mat-form-field>
+        
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>密码</mat-label>
+          <input 
+            matInput 
+            type="password" 
+            [(ngModel)]="password" 
+            name="password" 
+            required 
+            placeholder="请设置密码"
+          >
+        </mat-form-field>
+        
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>确认密码</mat-label>
+          <input 
+            matInput 
+            type="password" 
+            [(ngModel)]="confirmPassword" 
+            name="confirmPassword" 
+            required 
+            placeholder="请再次输入密码"
+          >
+        </mat-form-field>
+        
+        <button 
+          mat-raised-button 
+          color="primary" 
+          type="submit" 
+          class="full-width"
+          [disabled]="isLoading"
+        >
+          {{ isLoading ? '注册中...' : '注册' }}
+        </button>
+      </form>
+    </mat-card-content>
+    <mat-card-footer>
+      <div class="footer-links">
+        <span>已有账号？</span>
+        <a href="#" (click)="goToLogin()">立即登录</a>
+      </div>
+    </mat-card-footer>
+  </mat-card>
+</div>
