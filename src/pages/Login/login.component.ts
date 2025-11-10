@@ -7,7 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatCardModule } from '@angular/material/card';
 import { AuthService } from '../../services/auth.service';
-import { ToastrService } from 'ngx-toastr';
+import { NotificationService } from '../../services/notification.service';
 
 @Component({
   selector: 'app-login',
@@ -32,25 +32,25 @@ export class LoginComponent {
   constructor(
     private authService: AuthService,
     private router: Router,
-    private toastr: ToastrService
+    private notificationService: NotificationService
   ) {}
 
   onSubmit() {
     if (!this.email || !this.password) {
-      this.toastr.error('请输入邮箱和密码');
+      this.notificationService.show('错误', '请输入邮箱和密码', { type: 'error' });
       return;
     }
 
     this.isLoading = true;
-    this.authService.login(this.email, this.password).subscribe({
+    this.authService.login({ username: this.email, email: this.email, password: this.password }).subscribe({
       next: (response) => {
         localStorage.setItem('token', response.token);
         localStorage.setItem('user', JSON.stringify(response.user));
-        this.toastr.success('登录成功');
+        this.notificationService.show('成功', '登录成功', { type: 'success' });
         this.router.navigate(['/dashboard']);
       },
       error: (error) => {
-        this.toastr.error(error.error.message || '登录失败');
+        this.notificationService.show('错误', error.error?.message || '登录失败', { type: 'error' });
       },
       complete: () => {
         this.isLoading = false;

@@ -1,6 +1,7 @@
 .sidenav-container {
   height: 100vh;
   width: 100%;
+  box-sizing: border-box;
 }
 
 .sidenav {
@@ -11,6 +12,10 @@
 
   &.mat-drawer-collapsed {
     width: 70px;
+  }
+
+  &.mat-drawer-opened {
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.15);
   }
 }
 
@@ -26,6 +31,7 @@
   display: flex;
   align-items: center;
   height: 64px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .menu-button {
@@ -59,6 +65,7 @@
   padding: 24px;
   min-height: calc(100vh - 64px);
   background-color: #fafafa;
+  box-sizing: border-box;
 }
 
 mat-nav-list {
@@ -120,12 +127,65 @@ mat-icon {
   color: #1976d2 !important;
 }
 
+/* 响应式设计 - 平板设备 */
+@media (max-width: 1024px) {
+  .sidenav {
+    width: 220px;
+  }
+  
+  .content {
+    padding: 20px;
+  }
+  
+  .toolbar-title {
+    font-size: 16px;
+  }
+}
+
+/* 响应式设计 - 移动设备 */
 @media (max-width: 768px) {
   .sidenav {
     width: 250px;
+    box-shadow: 2px 0 15px rgba(0, 0, 0, 0.2);
   }
 
   .content {
     padding: 16px;
+  }
+  
+  .main-toolbar {
+    height: 56px;
+  }
+  
+  .menu-button {
+    margin-right: 8px;
+  }
+  
+  .toolbar-title {
+    font-size: 16px;
+  }
+  
+  .user-profile {
+    padding: 0 8px;
+  }
+  
+  .user-name {
+    display: none;
+  }
+}
+
+/* 响应式设计 - 小屏幕移动设备 */
+@media (max-width: 480px) {
+  .content {
+    padding: 12px;
+  }
+  
+  mat-list-item {
+    margin: 2px 4px;
+    height: 44px;
+  }
+  
+  mat-icon {
+    font-size: 20px;
   }
 }

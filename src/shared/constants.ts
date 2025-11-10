@@ -36,7 +36,9 @@ export const STORAGE_KEYS = {
   THEME: 'theme',
   LANGUAGE: 'language',
   SETTINGS: 'settings',
-  RECENT_CONVERSATIONS: 'recent_conversations'
+  RECENT_CONVERSATIONS: 'recent_conversations',
+  REFRESH_TOKEN: 'refresh_token',
+  TOKEN_EXPIRY: 'token_expiry'
 };
 
 // 消息类型

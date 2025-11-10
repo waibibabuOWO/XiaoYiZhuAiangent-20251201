@@ -4,7 +4,8 @@
   align-items: center;
   min-height: 100vh;
   background-color: #f5f5f5;
-  padding: 20px;
+  padding: 16px;
+  box-sizing: border-box;
 }
 
 .login-card {
@@ -13,6 +14,18 @@
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
   border-radius: 8px;
   overflow: hidden;
+  background-color: white;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .login-container {
+    padding: 12px;
+  }
+  
+  .login-card {
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  }
 }
 
 mat-card-header {

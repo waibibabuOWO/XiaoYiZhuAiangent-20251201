@@ -37,18 +37,17 @@
         </div>
 
         <!-- 规格选择 -->
-        <div class="specs-section" *ngIf="product.specs">
+        <div class="specs-section" *ngIf="product.specs && product.specs.length > 0">
           <h3>选择规格</h3>
-          <div *ngFor="let (specType, specOptions) of product.specs" class="spec-group">
-            <label class="spec-label">{{ specType }}</label>
+          <div *ngFor="let spec of product.specs" class="spec-group">
+            <label class="spec-label">{{ spec.name }}</label>
             <div class="spec-options">
               <button
-                *ngFor="let option of specOptions"
                 class="spec-option"
-                [class.selected]="selectedSpecs[specType] === option"
-                (click)="onSpecChange(specType, option)"
+                [class.selected]="selectedSpecs[spec.name] === spec.value"
+                (click)="onSpecChange(spec.name, spec.value)"
               >
-                {{ option }}
+                {{ spec.value }}
               </button>
             </div>
           </div>
@@ -57,7 +56,7 @@
         <!-- 操作按钮 -->
         <div class="action-buttons">
           <button class="favorite-button" (click)="onAddToFavorites()">
-            <span [class.active]="product.isFavorite">{{ product.isFavorite ? '已收藏' : '收藏' }}</span>
+            <span [class.active]="product.is_favorite">{{ product.is_favorite ? '已收藏' : '收藏' }}</span>
           </button>
           <button class="consult-button" (click)="onConsultService()">
             咨询客服
@@ -78,8 +77,8 @@
       <div *ngIf="product.reviews && product.reviews.length > 0" class="reviews-list">
         <div *ngFor="let review of product.reviews" class="review-item">
           <div class="review-header">
-            <span class="reviewer-name">{{ review.userName }}</span>
-            <span class="review-date">{{ review.date }}</span>
+            <span class="reviewer-name">{{ review.user_name }}</span>
+            <span class="review-date">{{ review.created_at }}</span>
           </div>
           <div class="review-content">{{ review.content }}</div>
           <div class="review-rating">

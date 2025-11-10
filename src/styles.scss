@@ -1,5 +1,21 @@
 /* You can add global styles to this file, and also import other style files */
 
+/* 重置和基础样式 */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  font-family: 'Roboto', 'Helvetica Neue', sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #333;
+  background-color: #f5f5f5;
+}
+
 /* 全局日历组件样式，确保所有日历都有背景色 */
 .mat-calendar {
   background-color: white !important;
@@ -89,4 +105,49 @@
 .mat-mdc-menu-item:hover {
   background-color: #f5f5f5 !important;
   color: #1976d2 !important;
+}
+
+/* 响应式设计支持 */
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+/* 响应式断点 */
+@media (max-width: 1200px) {
+  .container {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  html {
+    font-size: 14px;
+  }
+  
+  .container {
+    padding: 0 12px;
+  }
+  
+  /* 在移动设备上优化表单和按钮 */
+  .mat-form-field {
+    width: 100% !important;
+  }
+  
+  .mat-button {
+    width: 100%;
+    margin: 8px 0;
+  }
+}
+
+@media (max-width: 480px) {
+  html {
+    font-size: 13px;
+  }
+  
+  .container {
+    padding: 0 8px;
+  }
 }

@@ -1,9 +1,11 @@
+// 添加Conversation类型导入
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { OrderService } from '../../services/order.service';
 import { ConversationService } from '../../services/conversation.service';
 import { Order } from '../../models/order.model';
+import { Conversation } from '../../models/conversation.model';
 
 @Component({
   selector: 'app-order-list',
@@ -18,11 +20,13 @@ export class OrderListComponent implements OnInit {
   selectedStatus: string = 'all';
   statusOptions: { value: string; label: string }[] = [
     { value: 'all', label: '全部订单' },
-    { value: 'pending', label: '待付款' },
+    { value: 'pending_payment', label: '待付款' },
+    { value: 'paid', label: '已付款' },
     { value: 'processing', label: '处理中' },
     { value: 'shipped', label: '已发货' },
-    { value: 'completed', label: '已完成' },
-    { value: 'cancelled', label: '已取消' }
+    { value: 'delivered', label: '已完成' },
+    { value: 'cancelled', label: '已取消' },
+    { value: 'refunded', label: '已退款' }
   ];
   isLoading: boolean = true;
   error: string = '';
@@ -38,13 +42,13 @@ export class OrderListComponent implements OnInit {
 
   loadOrders(): void {
     this.isLoading = true;
-    this.orderService.getUserOrders().subscribe({
-      next: (orders) => {
-        this.orders = orders;
+    this.orderService.getOrders().subscribe({
+      next: (response) => {
+        this.orders = response.orders;
         this.applyFilter();
         this.isLoading = false;
       },
-      error: (err) => {
+      error: (err: any) => {
         console.error('Failed to load orders:', err);
         this.error = '加载订单失败';
         this.isLoading = false;
@@ -83,7 +87,7 @@ export class OrderListComponent implements OnInit {
   getOrderItemsSummary(order: Order): string {
     if (!order.items || order.items.length === 0) return '';
     
-    const itemNames = order.items.slice(0, 2).map(item => item.name);
+    const itemNames = order.items.slice(0, 2).map(item => item.product_name);
     const remaining = Math.max(0, order.items.length - 2);
     
     let summary = itemNames.join('、');
@@ -95,12 +99,13 @@ export class OrderListComponent implements OnInit {
   }
 
   onConsultOrder(order: Order): void {
-    this.conversationService.createOrderRelatedConversation(order.id).subscribe({
-      next: (conversationId) => {
-        // 导航到聊天页面
-        window.location.href = `/chat/${conversationId}`;
+    // 第二个参数设置为undefined或省略
+    this.conversationService.createOrderConversation(order.id, undefined).subscribe({
+      next: (conversation: Conversation) => {
+        // 导航到聊天页面，从Conversation对象中获取id
+        window.location.href = `/chat/${conversation.id}`;
       },
-      error: (err) => {
+      error: (err: any) => {
         console.error('Failed to create conversation:', err);
         // 处理错误
       }

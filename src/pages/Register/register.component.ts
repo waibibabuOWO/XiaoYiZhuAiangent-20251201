@@ -7,7 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatCardModule } from '@angular/material/card';
 import { AuthService } from '../../services/auth.service';
-import { ToastrService } from 'ngx-toastr';
+import { NotificationService } from '../../services/notification.service';
 
 @Component({
   selector: 'app-register',
@@ -34,36 +34,39 @@ export class RegisterComponent {
   constructor(
     private authService: AuthService,
     private router: Router,
-    private toastr: ToastrService
+    private notificationService: NotificationService
   ) {}
 
   onSubmit() {
     // 表单验证
     if (!this.email || !this.password || !this.confirmPassword || !this.name) {
-      this.toastr.error('请填写所有必填字段');
+      this.notificationService.show('错误', '请填写所有必填字段', { type: 'error' });
       return;
     }
 
     if (this.password !== this.confirmPassword) {
-      this.toastr.error('两次输入的密码不一致');
+      this.notificationService.show('错误', '两次输入的密码不一致', { type: 'error' });
       return;
     }
 
     this.isLoading = true;
     
     // 调用注册服务
-    this.authService.register({
+    const registerData = {
       email: this.email,
       password: this.password,
       name: this.name,
-      phone: this.phone
-    }).subscribe({
-      next: (response) => {
-        this.toastr.success('注册成功，请登录');
+      phone: this.phone,
+      username: this.email // 添加 username 字段，使用 email 作为 username
+    };
+    
+    this.authService.register(registerData).subscribe({
+      next: () => {
+        this.notificationService.show('成功', '注册成功，请登录', { type: 'success' });
         this.router.navigate(['/login']);
       },
-      error: (error) => {
-        this.toastr.error(error.error?.message || '注册失败');
+      error: (error: any) => {
+        this.notificationService.show('错误', error.error?.message || '注册失败', { type: 'error' });
       },
       complete: () => {
         this.isLoading = false;

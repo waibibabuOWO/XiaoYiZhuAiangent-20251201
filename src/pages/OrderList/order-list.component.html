@@ -48,14 +48,14 @@
       <div class="order-content">
         <div class="order-items">
           <div *ngFor="let item of order.items.slice(0, 3)" class="order-item">
-            <div class="item-image" *ngIf="item.images && item.images.length > 0">
-              <img [src]="item.images[0]" [alt]="item.name" />
-            </div>
-            <div class="item-info">
-              <div class="item-name">{{ item.name }}</div>
-              <div class="item-spec" *ngIf="item.specs">{{ item.specs }}</div>
-              <div class="item-price-quantity">
-                <span class="item-price">¥{{ formatPrice(item.price) }}</span>
+            <div class="item-image">
+                <img [src]="item.product_image" [alt]="item.product_name" />
+              </div>
+              <div class="item-info">
+                <div class="item-name">{{ item.product_name }}</div>
+                <div class="item-spec" *ngIf="item.specs">{{ item.specs | json }}</div>
+                <div class="item-price-quantity">
+                <span class="item-price">¥{{ formatPrice(item.unit_price) }}</span>
                 <span class="item-quantity">x{{ item.quantity }}</span>
               </div>
             </div>
