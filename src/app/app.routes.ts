@@ -28,15 +28,79 @@ export const routes: Routes = [
         title: '数据分析'
       },
       {
-      path: 'settings',
-      loadComponent: () => import('../pages/Settings/settings.component').then(m => m.SettingsComponent),
-      title: '系统设置'
-    },
-    {
-      path: 'profile',
-      loadComponent: () => import('../pages/Profile/profile.component').then(m => m.ProfileComponent),
-      title: '个人资料'
-    }
+        path: 'settings',
+        loadComponent: () => import('../pages/Settings/settings.component').then(m => m.SettingsComponent),
+        title: '系统设置'
+      },
+      {
+        path: 'profile',
+        loadComponent: () => import('../pages/Profile/profile.component').then(m => m.ProfileComponent),
+        title: '个人资料'
+      }
+    ]
+  },
+  {
+    path: 'user-dashboard',
+    loadComponent: () => import('../pages/UserDashboard/user-dashboard.component').then(m => m.UserDashboardComponent),
+    title: '用户中心 - 销售助手',
+    children: [
+      {
+        path: 'chat',
+        loadComponent: () => import('../pages/UserChat/user-chat.component').then(m => m.UserChatComponent),
+        title: '在线咨询'
+      },
+      {
+        path: 'orders',
+        loadComponent: () => import('../pages/OrderList/order-list.component').then(m => m.OrderListComponent),
+        title: '我的订单'
+      },
+      {
+        path: 'profile',
+        loadComponent: () => import('../pages/UserProfile/user-profile.component').then(m => m.UserProfileComponent),
+        title: '个人信息'
+      },
+      {
+        path: 'profile/change-password',
+        loadComponent: () => import('../pages/UserProfile/change-password.component').then(m => m.ChangePasswordComponent),
+        title: '修改密码'
+      }
+    ]
+  },
+  {
+    path: '',
+    redirectTo: 'login',
+    pathMatch: 'full'
+  },
+  {
+    path: '**',
+    redirectTo: 'login'
+  },
+  // 用户端路由
+  {
+    path: 'user',
+    loadComponent: () => import('../pages/UserDashboard/user-dashboard.component').then(m => m.UserDashboardComponent),
+    title: '用户中心 - 销售助手',
+    children: [
+      {
+        path: 'chat',
+        loadComponent: () => import('../pages/UserChat/user-chat.component').then(m => m.UserChatComponent),
+        title: '在线咨询'
+      },
+      {
+        path: 'orders',
+        loadComponent: () => import('../pages/OrderList/order-list.component').then(m => m.OrderListComponent),
+        title: '我的订单'
+      },
+      {
+        path: 'profile',
+        loadComponent: () => import('../pages/UserProfile/user-profile.component').then(m => m.UserProfileComponent),
+        title: '个人信息'
+      },
+      {
+        path: 'products/:id',
+        loadComponent: () => import('../pages/ProductDetail/product-detail.component').then(m => m.ProductDetailComponent),
+        title: '产品详情'
+      }
     ]
   },
   {

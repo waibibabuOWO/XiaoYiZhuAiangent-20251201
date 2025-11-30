@@ -33,7 +33,8 @@ export enum UserRole {
   AGENT = 'agent',
   SUPERVISOR = 'supervisor',
   MANAGER = 'manager',
-  VIEWER = 'viewer'
+  VIEWER = 'viewer',
+  USER = 'user' // 普通用户角色
 }
 
 export enum OnlineStatus {

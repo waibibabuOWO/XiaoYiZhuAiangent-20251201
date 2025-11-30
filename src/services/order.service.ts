@@ -8,7 +8,7 @@ import { Order, OrderListRequest, OrderListResponse, OrderDetailResponse, OrderS
   providedIn: 'root'
 })
 export class OrderService {
-  private baseUrl = `${environment.apiUrl}/api/v1/orders`;
+  private baseUrl = `${environment.apiUrl}/api/orders`;
 
   constructor(private http: HttpClient) { }
 

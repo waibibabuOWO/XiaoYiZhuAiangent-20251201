@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -10,7 +10,11 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDividerModule } from '@angular/material/divider';
+import { MatTableModule } from '@angular/material/table';
+import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { FormsModule } from '@angular/forms';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { environment } from '../../environments/environment';
 
 interface SettingOption {
   id: string;
@@ -19,6 +23,23 @@ interface SettingOption {
   value: any;
   type: 'boolean' | 'string' | 'number' | 'select';
   options?: Array<{ value: any; label: string }>;
+}
+
+interface User {
+  id: string;
+  email: string;
+  username: string;
+  name: string;
+  role: string;
+  status: string;
+}
+
+interface CreateUserForm {
+  email: string;
+  username: string;
+  password: string;
+  name: string;
+  role: string;
 }
 
 @Component({
@@ -36,13 +57,112 @@ interface SettingOption {
     MatSlideToggleModule,
     MatListModule,
     MatIconModule,
-    MatDividerModule
+    MatDividerModule,
+    MatTableModule,
+    MatDialogModule
   ],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss'
 })
-export class SettingsComponent {
+export class SettingsComponent implements OnInit {
   selectedTabIndex = 0;
+  users: User[] = [];
+  isLoading = false;
+  showAddUserDialog = false;
+  createUserForm: CreateUserForm = {
+    email: '',
+    username: '',
+    password: '',
+    name: '',
+    role: 'user'
+  };
+
+  displayedColumns: string[] = ['name', 'email', 'username', 'role', 'status', 'actions'];
+
+  constructor(private http: HttpClient, private dialog: MatDialog) {}
+
+  ngOnInit(): void {
+    // 只有管理员可以获取用户列表
+    this.getUsers();
+  }
+
+  // 获取认证头信息
+  private getAuthHeaders(): HttpHeaders {
+    const token = localStorage.getItem('auth_token');
+    return new HttpHeaders({
+      'Authorization': `Bearer ${token}`
+    });
+  }
+
+  // 获取用户列表
+  getUsers(): void {
+    this.isLoading = true;
+    this.http.get<any>(`${environment.apiUrl}/api/users`, {
+      headers: this.getAuthHeaders()
+    }).subscribe({
+      next: (response) => {
+        this.users = response.users;
+        this.isLoading = false;
+      },
+      error: (error) => {
+        console.error('获取用户列表失败:', error);
+        this.isLoading = false;
+      }
+    });
+  }
+
+  // 添加用户
+  addUser(): void {
+    this.http.post<any>(`${environment.apiUrl}/api/users`, this.createUserForm, {
+      headers: this.getAuthHeaders()
+    }).subscribe({
+      next: () => {
+        this.getUsers();
+        this.closeAddUserDialog();
+        alert('用户添加成功');
+      },
+      error: (error) => {
+        console.error('添加用户失败:', error);
+        alert('添加用户失败: ' + (error.error?.message || error.message));
+      }
+    });
+  }
+
+  // 删除用户
+  deleteUser(userId: string): void {
+    if (confirm('确定要删除此用户吗？')) {
+      this.http.delete<any>(`${environment.apiUrl}/api/users/${userId}`, {
+        headers: this.getAuthHeaders()
+      }).subscribe({
+        next: () => {
+          this.getUsers();
+          alert('用户删除成功');
+        },
+        error: (error) => {
+          console.error('删除用户失败:', error);
+          alert('删除用户失败: ' + (error.error?.message || error.message));
+        }
+      });
+    }
+  }
+
+  // 打开添加用户对话框
+  openAddUserDialog(): void {
+    this.showAddUserDialog = true;
+    // 重置表单
+    this.createUserForm = {
+      email: '',
+      username: '',
+      password: '',
+      name: '',
+      role: 'user'
+    };
+  }
+
+  // 关闭添加用户对话框
+  closeAddUserDialog(): void {
+    this.showAddUserDialog = false;
+  }
 
   // 系统设置选项
   systemSettings: SettingOption[] = [

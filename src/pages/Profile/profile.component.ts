@@ -11,6 +11,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { FormsModule, NgForm } from '@angular/forms';
+import { AuthService } from '../../services/auth.service';
 
 interface UserProfile {
   id: string;
@@ -58,6 +59,13 @@ interface LanguageOption {
   styleUrl: './profile.component.scss'
 })
 export class ProfileComponent implements OnInit {
+  // 密码修改相关
+  showChangePasswordDialog = false;
+  changePasswordData = {
+    old_password: '',
+    new_password: ''
+  };
+  isSubmitting = false;
   userProfile: UserProfile = {
     id: 'user123',
     name: '张三',
@@ -117,6 +125,8 @@ export class ProfileComponent implements OnInit {
     status: 'offline'
   };
 
+  constructor(private authService: AuthService) {}
+
   ngOnInit() {
     this.originalProfile = { ...this.userProfile };
     this.loadUserProfile();
@@ -158,10 +168,37 @@ export class ProfileComponent implements OnInit {
     }
   }
 
-  changePassword() {
-    // 跳转到修改密码页面或显示修改密码弹窗
-    console.log('修改密码');
-    alert('修改密码功能将在实际项目中实现');
+  // 打开修改密码弹窗
+  openChangePasswordDialog() {
+    this.showChangePasswordDialog = true;
+    this.changePasswordData = {
+      old_password: '',
+      new_password: ''
+    };
+  }
+
+  // 关闭修改密码弹窗
+  closeChangePasswordDialog() {
+    this.showChangePasswordDialog = false;
+  }
+
+  // 提交修改密码
+  submitChangePassword(form: NgForm) {
+    if (form.valid) {
+      this.isSubmitting = true;
+      this.authService.changePassword(this.changePasswordData).subscribe({
+        next: (response) => {
+          alert(response.message);
+          this.closeChangePasswordDialog();
+        },
+        error: (error) => {
+          alert('修改密码失败: ' + (error.error?.message || '未知错误'));
+        },
+        complete: () => {
+          this.isSubmitting = false;
+        }
+      });
+    }
   }
 
   getStatusLabel() {

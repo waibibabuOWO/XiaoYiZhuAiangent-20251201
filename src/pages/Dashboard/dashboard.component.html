@@ -61,7 +61,56 @@
     </mat-toolbar>
 
     <div class="content">
-      <router-outlet></router-outlet>
+      <div class="main-content">
+        <!-- 基于角色显示不同的欢迎卡片 -->
+        <ng-container *ngIf="currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPERVISOR' || currentUser?.role === 'MANAGER'">
+          <div class="welcome-card">
+            <mat-card class="dashboard-card">
+              <mat-card-header>
+                <mat-card-title>管理控制台概览</mat-card-title>
+              </mat-card-header>
+              <mat-card-content>
+                <div class="stats-grid">
+                  <div class="stat-item">
+                    <div class="stat-value">128</div>
+                    <div class="stat-label">今日对话数</div>
+                  </div>
+                  <div class="stat-item">
+                    <div class="stat-value">92%</div>
+                    <div class="stat-label">客户满意度</div>
+                  </div>
+                  <div class="stat-item">
+                    <div class="stat-value">45s</div>
+                    <div class="stat-label">平均响应时间</div>
+                  </div>
+                  <div class="stat-item">
+                    <div class="stat-value">78%</div>
+                    <div class="stat-label">AI处理率</div>
+                  </div>
+                </div>
+              </mat-card-content>
+            </mat-card>
+          </div>
+        </ng-container>
+        
+        <ng-container *ngIf="currentUser?.role === 'AGENT' || currentUser?.role === 'VIEWER'">
+          <div class="welcome-card">
+            <mat-card class="dashboard-card user-card">
+              <mat-card-header>
+                <mat-card-title>欢迎回来，{{ currentUser?.name }}</mat-card-title>
+              </mat-card-header>
+              <mat-card-content>
+                <div class="user-welcome">
+                  <p>您可以开始使用聊天功能与客户进行交流。</p>
+                  <p class="tip">提示：点击左侧菜单的"聊天控制台"开始工作</p>
+                </div>
+              </mat-card-content>
+            </mat-card>
+          </div>
+        </ng-container>
+        
+        <router-outlet></router-outlet>
+      </div>
     </div>
   </mat-sidenav-content>
 </mat-sidenav-container>

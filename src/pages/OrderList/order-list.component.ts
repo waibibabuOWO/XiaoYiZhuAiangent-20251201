@@ -42,15 +42,23 @@ export class OrderListComponent implements OnInit {
 
   loadOrders(): void {
     this.isLoading = true;
+    this.error = '';
     this.orderService.getOrders().subscribe({
       next: (response) => {
-        this.orders = response.orders;
+        this.orders = response.orders || [];
         this.applyFilter();
         this.isLoading = false;
       },
       error: (err: any) => {
         console.error('Failed to load orders:', err);
-        this.error = '加载订单失败';
+        // 检查是否是404或空数据情况
+        if (err.status === 404 || err.status === 200) {
+          this.orders = [];
+          this.applyFilter();
+          this.error = '';
+        } else {
+          this.error = '加载订单失败';
+        }
         this.isLoading = false;
       }
     });

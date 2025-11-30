@@ -1,0 +1,47 @@
+<div class="user-dashboard">
+  <!-- 侧边导航栏 -->
+  <mat-sidenav-container class="sidenav-container">
+    <mat-sidenav 
+      #sidenav 
+      mode="side" 
+      [(opened)]="isSidenavOpen"
+      class="user-sidenav"
+      fixedInViewport
+    >
+      <mat-nav-list class="user-nav-list">
+        <a 
+          *ngFor="let item of menuItems" 
+          mat-list-item 
+          [routerLink]="[item.path]"
+          routerLinkActive="active-link"
+          (click)="isSidenavOpen = false"
+        >
+          <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+          <span matListItemTitle>{{ item.label }}</span>
+        </a>
+      </mat-nav-list>
+    </mat-sidenav>
+
+    <!-- 主内容区域 -->
+    <mat-sidenav-content>
+      <!-- 顶部导航栏 -->
+      <mat-toolbar class="user-toolbar" color="primary">
+        <button mat-icon-button (click)="toggleSidenav()" class="menu-toggle">
+          <mat-icon>menu</mat-icon>
+        </button>
+        <span class="toolbar-title">销售助手 - 用户中心</span>
+        <div class="toolbar-spacer"></div>
+        <div class="user-info">
+          <span class="user-name">{{ currentUser?.nickname || currentUser?.username }}</span>
+          <button mat-icon-button (click)="logout()" title="退出登录">
+            <mat-icon>logout</mat-icon>
+          </button>
+        </div>
+      </mat-toolbar>
+
+      <div class="main-content">
+        <router-outlet></router-outlet>
+      </div>
+    </mat-sidenav-content>
+  </mat-sidenav-container>
+</div>

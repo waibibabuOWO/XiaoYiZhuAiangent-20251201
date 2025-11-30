@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -10,6 +10,8 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
 import { MatIconModule } from '@angular/material/icon';
 import { FormsModule } from '@angular/forms';
+import { ChartConfiguration, ChartType } from 'chart.js';
+import { BaseChartDirective } from 'ng2-charts';
 
 interface ChartData {
   labels: string[];
@@ -36,12 +38,15 @@ interface ChartData {
     MatInputModule,
     MatDatepickerModule,
     MatNativeDateModule,
-    MatIconModule
+    MatIconModule,
+    BaseChartDirective
   ],
   templateUrl: './analytics.component.html',
   styleUrl: './analytics.component.scss'
 })
 export class AnalyticsComponent implements OnInit {
+  @ViewChild(BaseChartDirective) chart?: BaseChartDirective;
+  
   selectedTabIndex = 0;
   dateRange = 'week'; // 'day', 'week', 'month', 'quarter', 'year'
   customStartDate: Date = new Date();
@@ -57,30 +62,108 @@ export class AnalyticsComponent implements OnInit {
     peakHours: [10, 14, 19] // 高峰时段
   };
 
-  // 图表数据
-  conversationTrendData: ChartData = {
+  // 对话趋势图表配置
+  conversationChartData: ChartConfiguration['data'] = {
     labels: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
     datasets: [
       {
         label: '对话数量',
         data: [18, 25, 22, 30, 28, 12, 8],
-        backgroundColor: ['rgba(63, 81, 181, 0.2)'],
-        borderColor: '#3f51b5',
-        borderWidth: 2
+        backgroundColor: 'rgba(102, 126, 234, 0.2)',
+        borderColor: '#667eea',
+        borderWidth: 3,
+        fill: true,
+        tension: 0.4,
+        pointBackgroundColor: '#667eea',
+        pointBorderColor: '#fff',
+        pointHoverBackgroundColor: '#fff',
+        pointHoverBorderColor: '#667eea',
+        pointRadius: 5,
+        pointHoverRadius: 8
       }
     ]
   };
 
-  satisfactionData: ChartData = {
+  conversationChartOptions: ChartConfiguration['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: true,
+        position: 'top',
+        labels: {
+          font: {
+            size: 14
+          }
+        }
+      },
+      tooltip: {
+        mode: 'index',
+        intersect: false,
+        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+        titleColor: '#fff',
+        bodyColor: '#fff',
+        borderColor: '#667eea',
+        borderWidth: 1
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        grid: {
+          color: 'rgba(0, 0, 0, 0.1)'
+        }
+      },
+      x: {
+        grid: {
+          display: false
+        }
+      }
+    }
+  };
+
+  conversationChartType: ChartType = 'line';
+
+  // 满意度分布图表配置
+  satisfactionChartData: ChartConfiguration['data'] = {
     labels: ['非常满意', '满意', '一般', '不满意', '非常不满意'],
     datasets: [
       {
         label: '客户满意度',
         data: [45, 35, 15, 3, 2],
-        backgroundColor: ['#4caf50', '#8bc34a', '#ffc107', '#ff9800', '#f44336']
+        backgroundColor: [
+          '#4caf50',
+          '#8bc34a',
+          '#ffc107',
+          '#ff9800',
+          '#f44336'
+        ],
+        borderColor: '#fff',
+        borderWidth: 2,
+        hoverOffset: 10
       }
     ]
   };
+
+  satisfactionChartOptions: ChartConfiguration['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: true,
+        position: 'bottom'
+      },
+      tooltip: {
+        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+        titleColor: '#fff',
+        bodyColor: '#fff',
+        borderColor: '#f5576c',
+        borderWidth: 1
+      }
+    }
+  };
+
+  satisfactionChartType: ChartType = 'doughnut';
 
   ngOnInit() {
     this.initializeDateRange();

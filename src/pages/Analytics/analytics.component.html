@@ -104,10 +104,12 @@
         <mat-card-title>对话数量趋势</mat-card-title>
         <mat-card-content>
           <div class="chart-container">
-            <!-- 这里将放置图表组件 -->
-            <div class="chart-placeholder">对话趋势图表</div>
-            <!-- 实际项目中可以使用Chart.js或其他图表库 -->
-            <pre>{{ conversationTrendData | json }}</pre>
+            <canvas
+              baseChart
+              [data]="conversationChartData"
+              [options]="conversationChartOptions"
+              [type]="conversationChartType"
+            ></canvas>
           </div>
         </mat-card-content>
       </mat-card>
@@ -117,11 +119,13 @@
       <mat-card class="chart-card">
         <mat-card-title>客户满意度分布</mat-card-title>
         <mat-card-content>
-          <div class="chart-container">
-            <!-- 这里将放置图表组件 -->
-            <div class="chart-placeholder">满意度分布图表</div>
-            <!-- 实际项目中可以使用Chart.js或其他图表库 -->
-            <pre>{{ satisfactionData | json }}</pre>
+          <div class="chart-container satisfaction-chart">
+            <canvas
+              baseChart
+              [data]="satisfactionChartData"
+              [options]="satisfactionChartOptions"
+              [type]="satisfactionChartType"
+            ></canvas>
           </div>
         </mat-card-content>
       </mat-card>

@@ -47,7 +47,15 @@ export class LoginComponent {
         localStorage.setItem('token', response.token);
         localStorage.setItem('user', JSON.stringify(response.user));
         this.notificationService.show('成功', '登录成功', { type: 'success' });
-        this.router.navigate(['/dashboard']);
+        
+        // 根据用户角色跳转到不同的仪表盘
+        if (response.user.role === 'user') {
+          // 普通用户跳转到用户端聊天页面
+          this.router.navigate(['/user/chat']);
+        } else {
+          // 商家角色跳转到商家端仪表盘
+          this.router.navigate(['/dashboard/chat-console']);
+        }
       },
       error: (error) => {
         this.notificationService.show('错误', error.error?.message || '登录失败', { type: 'error' });
@@ -58,18 +66,7 @@ export class LoginComponent {
     });
   }
 
-  skipLogin() {
-    // 为了演示目的，直接设置一个模拟token并跳转到仪表盘
-    localStorage.setItem('token', 'mock-guest-token-' + Date.now());
-    localStorage.setItem('user', JSON.stringify({
-      id: 'guest123',
-      email: 'guest@example.com',
-      name: '访客用户',
-      role: 'guest',
-      shop_id: 'shop001'
-    }));
-    this.router.navigate(['/dashboard']);
-  }
+
 
   goToRegister(event: Event) {
     event.preventDefault();

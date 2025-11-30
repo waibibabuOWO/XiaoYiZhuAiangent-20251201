@@ -2,26 +2,34 @@
   height: 100vh;
   width: 100%;
   box-sizing: border-box;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
 
 .sidenav {
-  width: 250px;
-  background-color: #f5f5f5;
-  box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
-  transition: width 0.3s ease;
+  width: 280px;
+  background: white;
+  box-shadow: 2px 0 20px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 0 20px 20px 0;
+  overflow: hidden;
 
   &.mat-drawer-collapsed {
-    width: 70px;
+    width: 80px;
   }
 
   &.mat-drawer-opened {
-    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.15);
+    box-shadow: 2px 0 25px rgba(0, 0, 0, 0.2);
   }
 }
 
 .brand {
-  font-weight: 600;
-  font-size: 18px;
+  font-weight: 700;
+  font-size: 20px;
+  color: #667eea;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: 0.5px;
 }
 
 .main-toolbar {
@@ -30,17 +38,44 @@
   z-index: 100;
   display: flex;
   align-items: center;
-  height: 64px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  height: 70px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  background: white;
+  border-radius: 0 0 20px 20px;
+  margin: 0 20px;
+  padding: 0 24px;
+  margin-top: 20px;
 }
 
 .menu-button {
   margin-right: 16px;
+  color: #667eea;
+  transition: transform 0.2s ease;
+  
+  &:hover {
+    transform: scale(1.1);
+  }
 }
 
-.toolbar-title {
-  font-size: 18px;
-  font-weight: 500;
+.title-section {
+  flex: 1;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.subtitle {
+  margin: 4px 0 0 0;
+  font-size: 14px;
+  color: #666;
+  font-weight: 400;
 }
 
 .toolbar-spacer {
@@ -50,22 +85,134 @@
 .user-profile {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 16px;
+  gap: 16px;
+  padding: 8px 16px;
+  background: rgba(102, 126, 234, 0.1);
+  border-radius: 12px;
+  transition: all 0.2s ease;
+  
+  &:hover {
+    background: rgba(102, 126, 234, 0.15);
+    transform: translateY(-1px);
+  }
 }
 
 .user-name {
   display: none;
+  font-weight: 500;
+  color: #333;
   @media (min-width: 600px) {
     display: block;
   }
 }
 
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    .user-details {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+    .user-name {
+      font-weight: 500;
+      font-size: 14px;
+      color: #333;
+    }
+    .user-role {
+      font-size: 12px;
+      color: #666;
+      background: #f0f0f0;
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+    .logout-btn {
+      &:hover {
+        background: rgba(244, 67, 54, 0.1);
+      }
+    }
+  }
+
 .content {
   padding: 24px;
-  min-height: calc(100vh - 64px);
-  background-color: #fafafa;
+  min-height: calc(100vh - 110px);
+  background: white;
+  border-radius: 20px;
+  margin: 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
   box-sizing: border-box;
+}
+
+.welcome-card {
+  margin-bottom: 24px;
+}
+
+.dashboard-card {
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+  }
+  
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 20px;
+    margin-top: 16px;
+  }
+  
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 8px;
+    text-align: center;
+    transition: transform 0.2s ease;
+    
+    &:hover {
+      transform: scale(1.05);
+    }
+    
+    .stat-value {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    
+    .stat-label {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+  }
+  
+  &.user-card {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+    
+    mat-card-title {
+      color: white;
+    }
+    
+    .user-welcome {
+      p {
+        margin: 8px 0;
+        font-size: 16px;
+      }
+      
+      .tip {
+        font-size: 14px;
+        opacity: 0.9;
+        font-style: italic;
+      }
+    }
+  }
 }
 
 mat-nav-list {
@@ -74,23 +221,31 @@ mat-nav-list {
 
 mat-list-item {
   cursor: pointer;
-  transition: background-color 0.2s;
-  border-radius: 4px;
-  margin: 4px 8px;
-  height: 48px;
-
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 12px;
+  margin: 8px 16px;
+  height: 56px;
+  padding: 0 16px;
+  
   &:hover {
-    background-color: rgba(0, 0, 0, 0.05);
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+    transform: translateX(4px);
   }
 
   &.active {
-    background-color: rgba(63, 81, 181, 0.1);
-    color: #3f51b5;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+  }
+  
+  mat-icon {
+    color: inherit;
   }
 }
 
 mat-icon {
   font-size: 24px;
+  transition: all 0.3s ease;
 }
 
 /* 确保用户菜单显示在最上层 */
@@ -106,71 +261,197 @@ mat-icon {
 /* 确保菜单内容有不透明的背景色，避免下层内容干扰 */
 ::ng-deep .mat-mdc-menu-content {
   background-color: white !important;
-  border-radius: 8px !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15) !important;
-  padding: 0 !important;
-  min-width: 180px;
+  border-radius: 16px !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15) !important;
+  padding: 8px 0 !important;
+  min-width: 200px;
+  overflow: hidden;
 }
 
 /* 确保菜单项有足够的对比度 */
 ::ng-deep .mat-mdc-menu-item {
   background-color: white !important;
   color: #333 !important;
-  padding: 8px 16px !important;
+  padding: 12px 20px !important;
   border-radius: 0 !important;
-  transition: background-color 0.2s !important;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  margin: 0 !important;
+  
+  &:hover {
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%) !important;
+    color: #667eea !important;
+    transform: translateX(4px);
+  }
 }
 
-/* 鼠标悬停时的样式 */
-::ng-deep .mat-mdc-menu-item:hover {
-  background-color: #f5f5f5 !important;
-  color: #1976d2 !important;
+/* 欢迎卡片样式 */
+.welcome-card {
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  color: white;
+  border-radius: 20px;
+  padding: 32px;
+  margin-bottom: 24px;
+  box-shadow: 0 10px 40px rgba(245, 87, 108, 0.3);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  
+  &:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 50px rgba(245, 87, 108, 0.4);
+  }
+}
+
+.welcome-title {
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.welcome-subtitle {
+  font-size: 16px;
+  opacity: 0.9;
+  margin: 0;
+}
+
+/* 统计卡片网格 */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+.stat-card {
+  background: white;
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 1px solid #f0f0f0;
+  
+  &:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.15);
+    border-color: #667eea;
+  }
+}
+
+.stat-icon {
+  font-size: 40px;
+  margin-bottom: 16px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.stat-value {
+  font-size: 32px;
+  font-weight: 700;
+  color: #333;
+  margin-bottom: 8px;
+}
+
+.stat-label {
+  font-size: 14px;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.stat-change {
+  font-size: 14px;
+  font-weight: 500;
+  
+  &.positive {
+    color: #4caf50;
+  }
+  
+  &.negative {
+    color: #f44336;
+  }
 }
 
 /* 响应式设计 - 平板设备 */
 @media (max-width: 1024px) {
   .sidenav {
-    width: 220px;
+    width: 260px;
   }
   
   .content {
     padding: 20px;
+    margin: 16px;
   }
   
-  .toolbar-title {
-    font-size: 16px;
+  .page-title {
+    font-size: 20px;
+  }
+  
+  .subtitle {
+    font-size: 13px;
+  }
+  
+  .dashboard-card .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  
+  .toolbar {
+    padding: 16px 20px;
   }
 }
 
 /* 响应式设计 - 移动设备 */
 @media (max-width: 768px) {
   .sidenav {
-    width: 250px;
-    box-shadow: 2px 0 15px rgba(0, 0, 0, 0.2);
+    width: 280px;
+    box-shadow: 2px 0 25px rgba(0, 0, 0, 0.2);
   }
 
   .content {
     padding: 16px;
+    margin: 12px;
   }
   
-  .main-toolbar {
-    height: 56px;
+  .toolbar {
+    padding: 12px 16px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  
+  .title-section {
+    width: 100%;
+  }
+  
+  .page-title {
+    font-size: 18px;
+  }
+  
+  .user-info {
+    width: 100%;
+    justify-content: space-between;
+    flex-direction: row;
   }
   
   .menu-button {
-    margin-right: 8px;
+    margin-right: 12px;
   }
   
-  .toolbar-title {
-    font-size: 16px;
+  .dashboard-card .stats-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
   }
   
-  .user-profile {
-    padding: 0 8px;
+  .dashboard-card .stat-item {
+    padding: 12px;
   }
   
-  .user-name {
-    display: none;
+  .dashboard-card .stat-value {
+    font-size: 24px;
+  }
+  
+  .dashboard-card .stat-label {
+    font-size: 13px;
   }
 }
 
@@ -178,14 +459,51 @@ mat-icon {
 @media (max-width: 480px) {
   .content {
     padding: 12px;
+    margin: 8px;
+  }
+  
+  .toolbar {
+    padding: 10px 12px;
+  }
+  
+  .page-title {
+    font-size: 16px;
+  }
+  
+  .subtitle {
+    font-size: 12px;
   }
   
   mat-list-item {
-    margin: 2px 4px;
-    height: 44px;
+    margin: 4px 8px;
+    height: 52px;
   }
   
   mat-icon {
-    font-size: 20px;
+    font-size: 22px;
+  }
+  
+  .dashboard-card {
+    padding: 16px;
+  }
+  
+  .dashboard-card .stats-grid {
+    gap: 12px;
+  }
+  
+  .dashboard-card .stat-item {
+    padding: 10px;
+  }
+  
+  .dashboard-card .stat-value {
+    font-size: 22px;
+  }
+  
+  .dashboard-card .stat-label {
+    font-size: 12px;
+  }
+  
+  .sidenav-container {
+    background: #f8f9fa;
   }
 }

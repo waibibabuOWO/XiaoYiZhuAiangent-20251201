@@ -99,6 +99,123 @@
         </div>
       </mat-tab>
       
+      <mat-tab label="用户管理">
+        <div class="settings-container">
+          <div class="header-actions" style="margin-bottom: 20px;">
+            <button mat-raised-button color="primary" (click)="openAddUserDialog()">
+              添加用户
+            </button>
+          </div>
+          
+          <mat-card class="settings-card">
+            <mat-card-content>
+              <mat-table [dataSource]="users" class="mat-elevation-z8">
+                <!-- Name Column -->
+                <ng-container matColumnDef="name">
+                  <mat-header-cell *matHeaderCellDef> 姓名 </mat-header-cell>
+                  <mat-cell *matCellDef="let element"> {{ element.name }} </mat-cell>
+                </ng-container>
+
+                <!-- Email Column -->
+                <ng-container matColumnDef="email">
+                  <mat-header-cell *matHeaderCellDef> 邮箱 </mat-header-cell>
+                  <mat-cell *matCellDef="let element"> {{ element.email }} </mat-cell>
+                </ng-container>
+
+                <!-- Username Column -->
+                <ng-container matColumnDef="username">
+                  <mat-header-cell *matHeaderCellDef> 用户名 </mat-header-cell>
+                  <mat-cell *matCellDef="let element"> {{ element.username }} </mat-cell>
+                </ng-container>
+
+                <!-- Role Column -->
+                <ng-container matColumnDef="role">
+                  <mat-header-cell *matHeaderCellDef> 角色 </mat-header-cell>
+                  <mat-cell *matCellDef="let element"> {{ element.role }} </mat-cell>
+                </ng-container>
+
+                <!-- Status Column -->
+                <ng-container matColumnDef="status">
+                  <mat-header-cell *matHeaderCellDef> 状态 </mat-header-cell>
+                  <mat-cell *matCellDef="let element"> {{ element.status }} </mat-cell>
+                </ng-container>
+
+                <!-- Actions Column -->
+                <ng-container matColumnDef="actions">
+                  <mat-header-cell *matHeaderCellDef> 操作 </mat-header-cell>
+                  <mat-cell *matCellDef="let element">
+                    <button mat-icon-button color="warn" (click)="deleteUser(element.id)">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  </mat-cell>
+                </ng-container>
+
+                <mat-header-row *matHeaderRowDef="displayedColumns"></mat-header-row>
+                <mat-row *matRowDef="let row; columns: displayedColumns;"></mat-row>
+              </mat-table>
+
+              <!-- 加载状态 -->
+              <div *ngIf="isLoading" class="loading-state">
+                <p>加载中...</p>
+              </div>
+
+              <!-- 空状态 -->
+              <div *ngIf="!isLoading && users.length === 0" class="empty-state">
+                <p>暂无用户数据</p>
+              </div>
+            </mat-card-content>
+          </mat-card>
+
+          <!-- 添加用户对话框 -->
+          <div class="dialog-overlay" *ngIf="showAddUserDialog">
+            <div class="dialog-container">
+              <div class="dialog-header">
+                <h2>添加用户</h2>
+                <button mat-icon-button (click)="closeAddUserDialog()">
+                  <mat-icon>close</mat-icon>
+                </button>
+              </div>
+              <div class="dialog-content">
+                <form>
+                  <mat-form-field appearance="fill" style="width: 100%; margin-bottom: 20px;">
+                    <mat-label>邮箱</mat-label>
+                    <input matInput type="email" [(ngModel)]="createUserForm.email" name="email" required>
+                  </mat-form-field>
+                  
+                  <mat-form-field appearance="fill" style="width: 100%; margin-bottom: 20px;">
+                    <mat-label>用户名</mat-label>
+                    <input matInput [(ngModel)]="createUserForm.username" name="username" required>
+                  </mat-form-field>
+                  
+                  <mat-form-field appearance="fill" style="width: 100%; margin-bottom: 20px;">
+                    <mat-label>密码</mat-label>
+                    <input matInput type="password" [(ngModel)]="createUserForm.password" name="password" required>
+                  </mat-form-field>
+                  
+                  <mat-form-field appearance="fill" style="width: 100%; margin-bottom: 20px;">
+                    <mat-label>姓名</mat-label>
+                    <input matInput [(ngModel)]="createUserForm.name" name="name" required>
+                  </mat-form-field>
+                  
+                  <mat-form-field appearance="fill" style="width: 100%; margin-bottom: 20px;">
+                    <mat-label>角色</mat-label>
+                    <mat-select [(ngModel)]="createUserForm.role" name="role">
+                      <mat-option value="user">普通用户</mat-option>
+                      <mat-option value="admin">管理员</mat-option>
+                      <mat-option value="shop_owner">商家</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </form>
+              </div>
+              <div class="dialog-actions">
+                <button mat-button (click)="closeAddUserDialog()">取消</button>
+                <button mat-raised-button color="primary" (click)="addUser()">添加</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </mat-tab>
+
       <mat-tab label="关于">
         <mat-card class="about-card">
           <mat-card-header>

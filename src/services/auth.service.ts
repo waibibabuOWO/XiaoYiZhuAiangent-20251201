@@ -208,8 +208,8 @@ export class AuthService implements OnInit {
    * 修改密码
    * @param request 修改密码请求
    */
-  changePassword(request: ChangePasswordRequest): Observable<{ success: boolean; message: string }> {
-    return this.http.put<{ success: boolean; message: string }>(`${this.baseUrl}/change-password`, request, {
+  changePassword(request: ChangePasswordRequest): Observable<{ message: string }> {
+    return this.http.put<{ message: string }>(`${this.userUrl}/change-password`, request, {
       headers: this.getAuthHeaders()
     });
   }

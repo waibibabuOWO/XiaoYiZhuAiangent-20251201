@@ -1,5 +1,51 @@
 /* You can add global styles to this file, and also import other style files */
 
+/* 现代化色彩方案 */
+:root {
+  /* 主色调 - 蓝色系 */
+  --primary-color: #667eea;
+  --primary-dark: #5a6fd8;
+  --primary-light: #7c8ff0;
+  
+  /* 辅助色 */
+  --secondary-color: #764ba2;
+  --success-color: #4caf50;
+  --warning-color: #ff9800;
+  --error-color: #f44336;
+  --info-color: #2196f3;
+  
+  /* 中性色 */
+  --dark: #333333;
+  --gray-dark: #666666;
+  --gray: #999999;
+  --gray-light: #cccccc;
+  --light: #f5f5f5;
+  --white: #ffffff;
+  
+  /* 渐变 */
+  --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  --gradient-secondary: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  --gradient-success: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  --gradient-warning: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+  
+  /* 阴影 */
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.1);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 6px 20px rgba(0, 0, 0, 0.15);
+  --shadow-xl: 0 10px 30px rgba(0, 0, 0, 0.2);
+  
+  /* 圆角 */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 20px;
+  
+  /* 过渡 */
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.25s ease;
+  --transition-slow: 0.35s ease;
+}
+
 /* 重置和基础样式 */
 * {
   box-sizing: border-box;
@@ -11,9 +57,12 @@ html, body {
   height: 100%;
   font-family: 'Roboto', 'Helvetica Neue', sans-serif;
   font-size: 16px;
-  line-height: 1.5;
-  color: #333;
-  background-color: #f5f5f5;
+  line-height: 1.6;
+  color: var(--dark);
+  background-color: var(--light);
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 /* 全局日历组件样式，确保所有日历都有背景色 */
@@ -107,6 +156,98 @@ html, body {
   color: #1976d2 !important;
 }
 
+/* 全局排版优化 */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 600;
+  line-height: 1.2;
+  margin-bottom: 1rem;
+  color: var(--dark);
+}
+
+h1 {
+  font-size: 2.5rem;
+}
+
+h2 {
+  font-size: 2rem;
+}
+
+h3 {
+  font-size: 1.5rem;
+}
+
+h4 {
+  font-size: 1.25rem;
+}
+
+h5 {
+  font-size: 1.125rem;
+}
+
+h6 {
+  font-size: 1rem;
+}
+
+p {
+  margin-bottom: 1rem;
+  color: var(--gray-dark);
+}
+
+/* 链接样式 */
+a {
+  color: var(--primary-color);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+  
+  &:hover {
+    color: var(--primary-dark);
+  }
+}
+
+/* 卡片样式优化 */
+.mat-card {
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow-md) !important;
+  transition: transform var(--transition-normal), box-shadow var(--transition-normal) !important;
+  overflow: hidden !important;
+  
+  &:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: var(--shadow-lg) !important;
+  }
+}
+
+/* 按钮样式优化 */
+.mat-button, .mat-raised-button, .mat-flat-button {
+  border-radius: var(--radius-md) !important;
+  transition: all var(--transition-normal) !important;
+  font-weight: 500 !important;
+  
+  &.mat-primary {
+    background: var(--gradient-primary) !important;
+    color: white !important;
+    
+    &:hover {
+      box-shadow: var(--shadow-md) !important;
+    }
+  }
+}
+
+/* 表单样式优化 */
+.mat-form-field {
+  .mat-form-field-label {
+    color: var(--gray) !important;
+  }
+  
+  .mat-form-field-underline {
+    background-color: var(--gray-light) !important;
+  }
+  
+  .mat-form-field-ripple {
+    background-color: var(--primary-color) !important;
+  }
+}
+
 /* 响应式设计支持 */
 .container {
   width: 100%;
@@ -131,6 +272,18 @@ html, body {
     padding: 0 12px;
   }
   
+  h1 {
+    font-size: 2rem;
+  }
+  
+  h2 {
+    font-size: 1.75rem;
+  }
+  
+  h3 {
+    font-size: 1.5rem;
+  }
+  
   /* 在移动设备上优化表单和按钮 */
   .mat-form-field {
     width: 100% !important;
@@ -149,5 +302,63 @@ html, body {
   
   .container {
     padding: 0 8px;
+  }
+  
+  h1 {
+    font-size: 1.75rem;
+  }
+  
+  h2 {
+    font-size: 1.5rem;
+  }
+  
+  h3 {
+    font-size: 1.25rem;
+  }
+}
+
+/* 全局动画效果 */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* 应用动画到路由切换 */
+router-outlet + * {
+  animation: fadeIn 0.3s ease-out;
+}
+
+/* 滚动条样式优化 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--light);
+  border-radius: var(--radius-sm);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--gray-light);
+  border-radius: var(--radius-sm);
+  
+  &:hover {
+    background: var(--gray);
   }
 }
