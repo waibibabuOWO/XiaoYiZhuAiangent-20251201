@@ -12,6 +12,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { FormsModule, NgForm } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
+import { Router } from '@angular/router';
 
 interface UserProfile {
   id: string;
@@ -59,13 +60,6 @@ interface LanguageOption {
   styleUrl: './profile.component.scss'
 })
 export class ProfileComponent implements OnInit {
-  // 密码修改相关
-  showChangePasswordDialog = false;
-  changePasswordData = {
-    old_password: '',
-    new_password: ''
-  };
-  isSubmitting = false;
   userProfile: UserProfile = {
     id: 'user123',
     name: '张三',
@@ -125,7 +119,7 @@ export class ProfileComponent implements OnInit {
     status: 'offline'
   };
 
-  constructor(private authService: AuthService) {}
+  constructor(private authService: AuthService, private router: Router) {}
 
   ngOnInit() {
     this.originalProfile = { ...this.userProfile };
@@ -133,9 +127,52 @@ export class ProfileComponent implements OnInit {
   }
 
   private loadUserProfile() {
-    // 这里应该从API获取用户资料
+    // 从API获取用户资料
     console.log('加载用户资料');
-    // 实际项目中应该从authService获取用户信息
+    this.authService.getProfile().subscribe(
+      (response) => {
+        if (response && response.user) {
+          const userData = response.user;
+          // 更新用户信息
+          this.userProfile = {
+            id: userData.id || '',
+            name: userData.name || userData.nickname || userData.username || '',
+            email: userData.email || '',
+            phone: userData.phone || '',
+            avatar: userData.avatar || userData.avatar_url || '/assets/avatars/default-avatar.png',
+            position: userData.position || '',
+            department: userData.department_id || '',
+            joinDate: userData.created_at ? new Date(userData.created_at) : new Date(),
+            skills: userData.skills || [],
+            workingHours: '09:00 - 18:00', // 这可能需要从后端获取
+            languages: [], // 暂时设为空数组，因为User接口中没有这个属性
+            status: userData.status === 'active' ? 'online' : 'offline'
+          };
+        }
+      },
+      (error) => {
+        console.error('获取用户信息失败:', error);
+        // 如果请求出错，使用本地存储的数据
+        const storedUser = localStorage.getItem('user_info');
+        if (storedUser) {
+          const parsedUser = JSON.parse(storedUser);
+          this.userProfile = {
+            id: parsedUser.id || '',
+            name: parsedUser.name || parsedUser.nickname || parsedUser.username || '',
+            email: parsedUser.email || '',
+            phone: parsedUser.phone || '',
+            avatar: parsedUser.avatar || parsedUser.avatar_url || '/assets/avatars/default-avatar.png',
+            position: parsedUser.position || '',
+            department: parsedUser.department_id || '',
+            joinDate: parsedUser.created_at ? new Date(parsedUser.created_at) : new Date(),
+            skills: parsedUser.skills || [],
+            workingHours: '09:00 - 18:00',
+            languages: [], // 暂时设为空数组，因为User接口中没有这个属性
+            status: parsedUser.status === 'active' ? 'online' : 'offline'
+          };
+        }
+      }
+    );
   }
 
   startEditing() {
@@ -150,10 +187,43 @@ export class ProfileComponent implements OnInit {
 
   saveProfile(form: NgForm) {
     if (form.valid) {
-      // 这里应该发送请求到服务器保存资料
-      console.log('保存用户资料:', this.userProfile);
-      this.isEditing = false;
-      alert('个人资料已更新！');
+      // 发送请求到服务器保存资料
+      this.authService.updateProfile({
+        name: this.userProfile.name,
+        nickname: this.userProfile.name, // 暂时使用name作为nickname，因为后端可能需要
+        email: this.userProfile.email,
+        phone: this.userProfile.phone,
+        position: this.userProfile.position,
+        department_id: this.userProfile.department, // 可能需要调整字段名
+        skills: this.userProfile.skills
+      }).subscribe(
+        (response) => {
+          if (response && response.user) {
+            const userData = response.user;
+            // 更新用户信息
+            this.userProfile = {
+              id: userData.id || '',
+              name: userData.name || userData.nickname || userData.username || '',
+              email: userData.email || '',
+              phone: userData.phone || '',
+              avatar: userData.avatar || userData.avatar_url || '/assets/avatars/default-avatar.png',
+              position: userData.position || '',
+              department: userData.department_id || '',
+              joinDate: userData.created_at ? new Date(userData.created_at) : new Date(),
+              skills: userData.skills || [],
+              workingHours: '09:00 - 18:00',
+              languages: [], // 暂时设为空数组，因为User接口中没有这个属性
+              status: userData.status === 'active' ? 'online' : 'offline'
+            };
+            this.isEditing = false;
+            alert('个人资料已更新！');
+          }
+        },
+        (error) => {
+          console.error('保存用户资料失败:', error);
+          alert('保存失败，请检查网络连接');
+        }
+      );
     }
   }
 
@@ -168,38 +238,10 @@ export class ProfileComponent implements OnInit {
     }
   }
 
-  // 打开修改密码弹窗
-  openChangePasswordDialog() {
-    this.showChangePasswordDialog = true;
-    this.changePasswordData = {
-      old_password: '',
-      new_password: ''
-    };
+  changePassword() {
+    this.router.navigate(['/dashboard/profile/change-password']);
   }
 
-  // 关闭修改密码弹窗
-  closeChangePasswordDialog() {
-    this.showChangePasswordDialog = false;
-  }
-
-  // 提交修改密码
-  submitChangePassword(form: NgForm) {
-    if (form.valid) {
-      this.isSubmitting = true;
-      this.authService.changePassword(this.changePasswordData).subscribe({
-        next: (response) => {
-          alert(response.message);
-          this.closeChangePasswordDialog();
-        },
-        error: (error) => {
-          alert('修改密码失败: ' + (error.error?.message || '未知错误'));
-        },
-        complete: () => {
-          this.isSubmitting = false;
-        }
-      });
-    }
-  }
 
   getStatusLabel() {
     const status = this.statusOptions.find(s => s.value === this.userProfile.status);

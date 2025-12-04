@@ -44,8 +44,6 @@ export class LoginComponent {
     this.isLoading = true;
     this.authService.login({ username: this.email, email: this.email, password: this.password }).subscribe({
       next: (response) => {
-        localStorage.setItem('token', response.token);
-        localStorage.setItem('user', JSON.stringify(response.user));
         this.notificationService.show('成功', '登录成功', { type: 'success' });
         
         // 根据用户角色跳转到不同的仪表盘
@@ -59,6 +57,7 @@ export class LoginComponent {
       },
       error: (error) => {
         this.notificationService.show('错误', error.error?.message || '登录失败', { type: 'error' });
+        this.isLoading = false;
       },
       complete: () => {
         this.isLoading = false;

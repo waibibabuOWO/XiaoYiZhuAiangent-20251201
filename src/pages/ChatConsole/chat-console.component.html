@@ -1,16 +1,16 @@
 <div class="chat-console">
   <div class="conversations-panel">
-    <div class="search-bar">
-      <mat-form-field class="search-input">
-        <mat-icon matPrefix>search</mat-icon>
-        <input 
-          matInput 
-          placeholder="搜索对话" 
-          [(ngModel)]="searchQuery"
-          (keyup.enter)="searchConversations()"
-        >
+    <div class="header-actions">
+    <div class="search-box">
+      <mat-form-field appearance="outline" class="search-field">
+        <input matInput placeholder="搜索用户或消息" [(ngModel)]="searchQuery">
+        <mat-icon matSuffix>search</mat-icon>
       </mat-form-field>
     </div>
+    <button mat-raised-button color="primary" (click)="openAddConversationDialog()">
+      <mat-icon>add</mat-icon> 添加新对话
+    </button>
+  </div>
     
     <div class="tab-container">
         <mat-tab-group>
@@ -78,6 +78,40 @@
       
       <div class="message-input-wrapper">
         <app-message-input (sendMessage)="handleSendMessage($event)"></app-message-input>
+      </div>
+    </div>
+  </div>
+
+  <!-- 添加新对话对话框 -->
+  <div class="dialog-overlay" *ngIf="showAddConversationDialog">
+    <div class="dialog-container">
+      <div class="dialog-header">
+        <h2>添加新对话</h2>
+        <button mat-icon-button (click)="closeAddConversationDialog()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <div class="dialog-content">
+        <form>
+          <mat-form-field appearance="fill" style="width: 100%; margin-bottom: 20px;">
+            <mat-label>客户名称</mat-label>
+            <input matInput [(ngModel)]="newConversationForm.customerName" name="customerName" required>
+          </mat-form-field>
+          
+          <mat-form-field appearance="fill" style="width: 100%; margin-bottom: 20px;">
+            <mat-label>客户邮箱</mat-label>
+            <input matInput type="email" [(ngModel)]="newConversationForm.customerEmail" name="customerEmail" required>
+          </mat-form-field>
+          
+          <mat-form-field appearance="fill" style="width: 100%; margin-bottom: 20px;">
+            <mat-label>初始消息</mat-label>
+            <textarea matInput [(ngModel)]="newConversationForm.initialMessage" name="initialMessage" rows="4"></textarea>
+          </mat-form-field>
+        </form>
+      </div>
+      <div class="dialog-actions">
+        <button mat-button (click)="closeAddConversationDialog()">取消</button>
+        <button mat-raised-button color="primary" (click)="addNewConversation()">创建对话</button>
       </div>
     </div>
   </div>

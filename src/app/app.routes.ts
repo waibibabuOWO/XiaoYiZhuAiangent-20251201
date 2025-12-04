@@ -18,6 +18,11 @@ export const routes: Routes = [
     title: '仪表盘 - 销售助手',
     children: [
       {
+        path: '',
+        redirectTo: 'chat-console',
+        pathMatch: 'full'
+      },
+      {
         path: 'chat-console',
         loadComponent: () => import('../pages/ChatConsole/chat-console.component').then(m => m.ChatConsoleComponent),
         title: '聊天控制台'
@@ -36,6 +41,11 @@ export const routes: Routes = [
         path: 'profile',
         loadComponent: () => import('../pages/Profile/profile.component').then(m => m.ProfileComponent),
         title: '个人资料'
+      },
+      {
+        path: 'profile/change-password',
+        loadComponent: () => import('../pages/Profile/change-password.component').then(m => m.ChangePasswordComponent),
+        title: '修改密码'
       }
     ]
   },
@@ -44,6 +54,11 @@ export const routes: Routes = [
     loadComponent: () => import('../pages/UserDashboard/user-dashboard.component').then(m => m.UserDashboardComponent),
     title: '用户中心 - 销售助手',
     children: [
+      {
+        path: '',
+        redirectTo: 'chat',
+        pathMatch: 'full'
+      },
       {
         path: 'chat',
         loadComponent: () => import('../pages/UserChat/user-chat.component').then(m => m.UserChatComponent),
@@ -66,21 +81,17 @@ export const routes: Routes = [
       }
     ]
   },
-  {
-    path: '',
-    redirectTo: 'login',
-    pathMatch: 'full'
-  },
-  {
-    path: '**',
-    redirectTo: 'login'
-  },
   // 用户端路由
   {
     path: 'user',
     loadComponent: () => import('../pages/UserDashboard/user-dashboard.component').then(m => m.UserDashboardComponent),
     title: '用户中心 - 销售助手',
     children: [
+      {
+        path: '',
+        redirectTo: 'chat',
+        pathMatch: 'full'
+      },
       {
         path: 'chat',
         loadComponent: () => import('../pages/UserChat/user-chat.component').then(m => m.UserChatComponent),
@@ -95,6 +106,11 @@ export const routes: Routes = [
         path: 'profile',
         loadComponent: () => import('../pages/UserProfile/user-profile.component').then(m => m.UserProfileComponent),
         title: '个人信息'
+      },
+      {
+        path: 'profile/change-password',
+        loadComponent: () => import('../pages/UserProfile/change-password.component').then(m => m.ChangePasswordComponent),
+        title: '修改密码'
       },
       {
         path: 'products/:id',

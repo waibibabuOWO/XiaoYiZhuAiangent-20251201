@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,6 +9,8 @@ import { MatCardModule } from '@angular/material/card';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatListModule } from '@angular/material/list';
 import { MessageService } from '../../services/message.service';
+import { ConversationService } from '../../services/conversation.service';
+import { ActivatedRoute } from '@angular/router';
 
 @Component({
   selector: 'app-user-chat',
@@ -28,23 +30,45 @@ import { MessageService } from '../../services/message.service';
   styleUrl: './user-chat.component.scss'
 })
 export class UserChatComponent implements OnInit {
-  private messageService = inject(MessageService);
-  
-  messages: any[] = [
-    {
-      id: 1,
-      content: '您好，有什么可以帮助您的吗？',
-      sender: 'agent',
-      timestamp: new Date().toISOString()
-    }
-  ];
+  messages: any[] = [];
   newMessage: string = '';
   isTyping: boolean = false;
   conversationId: string = 'default-conversation';
+  
+  constructor(
+    private messageService: MessageService,
+    private conversationService: ConversationService,
+    private route: ActivatedRoute
+  ) {}
 
-  constructor() {}
 
   ngOnInit(): void {
+    // 从路由参数获取会话ID
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) {
+      this.conversationId = id;
+      // 只有当不是临时会话ID时，才尝试从API加载消息
+      if (!this.conversationId.startsWith('temp_')) {
+        this.loadConversationMessages(id);
+      } else {
+        // 对于临时会话，初始化一个空的消息列表
+        this.messages = [];
+      }
+    } else {
+      // 如果没有会话ID，创建一个默认会话
+      this.loadDefaultMessages();
+    }
+  }
+
+  private loadDefaultMessages(): void {
+    this.messages = [
+      {
+        id: 1,
+        content: '您好，有什么可以帮助您的吗？',
+        sender: 'agent',
+        timestamp: new Date().toISOString()
+      }
+    ];
     // 模拟客服正在输入
     setTimeout(() => {
       this.isTyping = true;
@@ -53,6 +77,20 @@ export class UserChatComponent implements OnInit {
         this.receiveMessage('好的，请问您对哪款产品感兴趣？');
       }, 1500);
     }, 2000);
+  }
+
+  private loadConversationMessages(conversationId: string): void {
+    // 从会话服务加载消息
+    this.conversationService.getConversationMessages(conversationId).subscribe(
+      (messages) => {
+        this.messages = messages;
+        this.scrollToBottom();
+      },
+      (error) => {
+        console.error('加载会话消息失败:', error);
+        this.loadDefaultMessages();
+      }
+    );
   }
 
   sendMessage() {

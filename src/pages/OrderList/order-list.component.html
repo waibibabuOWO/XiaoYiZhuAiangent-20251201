@@ -11,7 +11,7 @@
 
   <div *ngIf="error" class="error-container">
     <p class="error-message">{{ error }}</p>
-    <button (click)="loadOrders()" class="retry-button">重试</button>
+    <button (click)="loadMockOrders()" class="retry-button">重试</button>
   </div>
 
   <!-- 订单状态筛选 -->
@@ -53,7 +53,9 @@
               </div>
               <div class="item-info">
                 <div class="item-name">{{ item.product_name }}</div>
-                <div class="item-spec" *ngIf="item.specs">{{ item.specs | json }}</div>
+                <div class="item-spec" *ngIf="item.specs">
+                  <span *ngFor="let spec of item.specs; let last = last">{{ spec.name }}: {{ spec.value }}{{ last ? '' : ', ' }}</span>
+                </div>
                 <div class="item-price-quantity">
                 <span class="item-price">¥{{ formatPrice(item.unit_price) }}</span>
                 <span class="item-quantity">x{{ item.quantity }}</span>

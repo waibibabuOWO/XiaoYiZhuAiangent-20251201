@@ -10,6 +10,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { ConversationService } from '../../services/conversation.service';
 import { MessageInputComponent } from '../../components/chat/message-input.component';
 import { MessageItemComponent } from '../../components/chat/message-item.component';
@@ -46,6 +47,7 @@ interface Message {
     MatTabsModule,
     MatBadgeModule,
     MatChipsModule,
+    MatFormFieldModule,
     MessageInputComponent,
     MessageItemComponent
   ],
@@ -53,22 +55,41 @@ interface Message {
   styleUrl: './chat-console.component.scss'
 })
 export class ChatConsoleComponent implements OnInit {
+  // 对话列表
   conversations: Conversation[] = [];
   selectedConversation: Conversation | null = null;
   messages: Message[] = [];
-  activeTab = 0;
-  searchQuery = '';
+  searchQuery: string = '';
+  // 是否显示新消息的下拉通知
+  showNewMessageNotification = false;
+  // 新消息的数量
+  newMessageCount = 0;
+  // 搜索关键词
+  searchKeyword = '';
+  // 当前激活的标签页
+  activeTab = 'all';
   currentMessageId = 0;
   newMessage = '';
   
   @ViewChild('messageList', { static: false }) messageList: ElementRef | null = null;
   @ViewChild('newMessageInput', { static: false }) newMessageInput: ElementRef | null = null;
+  // 用于自动滚动到最新消息
+  @ViewChild('messageListEnd') messageListEnd!: ElementRef;
+  // 是否显示添加新对话对话框
+  showAddConversationDialog = false;
+  // 新对话表单数据
+  newConversationForm = {
+    customerName: '',
+    customerEmail: '',
+    initialMessage: ''
+  };
 
   constructor(
     private conversationService: ConversationService
   ) {}
 
   ngOnInit(): void {
+    // 初始化时加载对话列表
     this.loadConversations();
   }
 
@@ -100,6 +121,51 @@ export class ChatConsoleComponent implements OnInit {
         this.selectConversation(this.conversations[0]);
       }
     }
+  }
+
+  // 打开添加新对话对话框
+  openAddConversationDialog() {
+    this.showAddConversationDialog = true;
+    // 重置表单
+    this.newConversationForm = {
+      customerName: '',
+      customerEmail: '',
+      initialMessage: ''
+    };
+  }
+
+  // 关闭添加新对话对话框
+  closeAddConversationDialog() {
+    this.showAddConversationDialog = false;
+  }
+
+  // 添加新对话
+  addNewConversation() {
+    // 转换表单数据为CreateConversationRequest格式
+    const conversationData = {
+      user_name: this.newConversationForm.customerName,
+      initial_message: this.newConversationForm.initialMessage,
+      customer_info: {
+        name: this.newConversationForm.customerName,
+        email: this.newConversationForm.customerEmail
+      }
+    };
+    
+    // 调用服务创建新对话
+    this.conversationService.createConversation(conversationData).subscribe({
+      next: (conversation) => {
+        // 将新对话添加到列表开头
+        this.conversations.unshift(conversation);
+        // 选中新创建的对话
+        this.selectConversation(conversation);
+        // 关闭对话框
+        this.closeAddConversationDialog();
+      },
+      error: (error) => {
+        console.error('创建新对话失败:', error);
+        alert('创建新对话失败: ' + (error.error?.message || error.message));
+      }
+    });
   }
 
   async loadMessages(conversationId: string) {

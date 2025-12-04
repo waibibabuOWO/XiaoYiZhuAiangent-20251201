@@ -42,6 +42,15 @@
         </mat-form-field>
         
         <mat-form-field appearance="outline" class="full-width">
+          <mat-label>用户类型</mat-label>
+          <mat-select [(ngModel)]="role" name="role" required>
+            <mat-option *ngFor="let option of roleOptions" [value]="option.value">
+              {{ option.label }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+        
+        <mat-form-field appearance="outline" class="full-width">
           <mat-label>密码</mat-label>
           <input 
             matInput 

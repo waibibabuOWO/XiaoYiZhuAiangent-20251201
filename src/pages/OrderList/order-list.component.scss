@@ -209,6 +209,7 @@
   gap: 12px;
   padding: 12px 0;
   border-bottom: 1px solid #f0f0f0;
+  align-items: flex-start;
 }
 
 .order-item:last-child {
@@ -241,12 +242,14 @@
   color: #333;
   margin-bottom: 4px;
   line-height: 1.4;
+  word-break: break-word;
 }
 
 .item-spec {
   font-size: 12px;
   color: #999;
   margin-bottom: 4px;
+  word-break: break-word;
 }
 
 .item-price-quantity {
@@ -269,6 +272,9 @@
 .order-summary {
   border-top: 1px solid #f0f0f0;
   padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
 }
 
 .items-summary {

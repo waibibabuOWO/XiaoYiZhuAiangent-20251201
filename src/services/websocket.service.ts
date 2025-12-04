@@ -32,6 +32,11 @@ export class WebSocketService implements OnDestroy {
    * 连接到 WebSocket 服务器
    */
   connect(token?: string): void {
+    // 如果WebSocket功能未启用或已达到最大重连尝试次数，直接返回
+    if (!environment.features?.enableRealTimeChat || this.reconnectAttempts >= this.maxReconnectAttempts) {
+      return;
+    }
+
     if (this.ws?.readyState === WebSocket.OPEN || this.ws?.readyState === WebSocket.CONNECTING || this.isConnecting) {
       return;
     }
@@ -140,12 +145,14 @@ export class WebSocketService implements OnDestroy {
    */
   private attemptReconnect(): void {
     if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-      console.error('已达到最大重连次数，停止重连');
+      console.error('WebSocket 达到最大重连尝试次数，停止重连');
+      // 达到最大重连次数后，停止连接尝试，避免无限循环
+      this.isConnecting = false;
       return;
     }
 
     this.reconnectAttempts++;
-    console.log(`尝试第 ${this.reconnectAttempts} 次重连...`);
+    console.log(`WebSocket 尝试重新连接 (${this.reconnectAttempts}/${this.maxReconnectAttempts})...`);
 
     setTimeout(() => {
       this.connect();

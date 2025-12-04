@@ -1,135 +1,132 @@
-<div class="user-profile-container">
-  <h2>个人信息</h2>
-
-  <div class="profile-content">
-    <!-- 头像和基本信息 -->
-    <mat-card class="profile-card">
-      <div class="profile-header">
-        <div class="avatar-section">
-          <div class="avatar-wrapper">
-            <img 
-              [src]="currentUser?.avatar || 'https://via.placeholder.com/150'" 
-              alt="用户头像" 
-              class="avatar"
-            >
-          </div>
-          <label class="avatar-upload-btn">
-            <mat-icon>camera_alt</mat-icon>
-            <input 
-              type="file" 
-              accept="image/*" 
-              (change)="updateAvatar($event)"
-              style="display: none;"
-            >
-          </label>
-        </div>
-
-        <div class="basic-info">
-          <h3>{{ userForm.nickname }}</h3>
-          <p class="user-email">{{ userForm.email }}</p>
-          <p class="user-phone" *ngIf="userForm.phone">{{ userForm.phone }}</p>
-        </div>
-
-        <div class="edit-actions">
-          <button 
-            mat-button 
-            color="primary" 
-            (click)="toggleEdit()"
-            [disabled]="isLoading"
-          >
-            {{ isEditing ? '取消' : '编辑资料' }}
-          </button>
-          <button 
-            *ngIf="isEditing" 
-            mat-raised-button 
-            color="primary" 
-            (click)="onSubmit()"
-            [disabled]="isLoading"
-          >
-            {{ isLoading ? '保存中...' : '保存' }}
-          </button>
-        </div>
-      </div>
-
-      <mat-divider></mat-divider>
-
-      <!-- 详细信息表单 -->
-      <div class="profile-details">
-        <div class="form-row">
-          <mat-form-field class="form-field">
-            <mat-label>昵称</mat-label>
-            <input 
-              matInput 
-              [(ngModel)]="userForm.nickname"
-              [disabled]="!isEditing"
-            >
-          </mat-form-field>
-
-          <mat-form-field class="form-field">
-            <mat-label>邮箱</mat-label>
-            <input 
-              matInput 
-              type="email"
-              [(ngModel)]="userForm.email"
-              [disabled]="!isEditing"
-            >
-          </mat-form-field>
-        </div>
-
-        <div class="form-row">
-          <mat-form-field class="form-field">
-            <mat-label>手机号</mat-label>
-            <input 
-              matInput 
-              type="tel"
-              [(ngModel)]="userForm.phone"
-              [disabled]="!isEditing"
-            >
-          </mat-form-field>
-
-          <mat-form-field class="form-field" disabled>
-            <mat-label>用户ID</mat-label>
-            <input 
-              matInput 
-              [value]="currentUser?.id || ''"
-            >
-          </mat-form-field>
-        </div>
-      </div>
-    </mat-card>
-
-    <!-- 账户安全信息 -->
-    <mat-card class="security-card">
-      <h3>账户安全</h3>
-      <div class="security-item">
-        <div class="security-info">
-          <h4>密码</h4>
-          <p>建议定期更换密码，确保账户安全</p>
-        </div>
-        <button mat-button color="primary" routerLink="/user-dashboard/profile/change-password">修改密码</button>
-      </div>
-
-      <mat-divider></mat-divider>
-
-      <div class="security-item">
-        <div class="security-info">
-          <h4>登录设备</h4>
-          <p>当前设备：浏览器</p>
-        </div>
-        <button mat-button color="primary">查看所有设备</button>
-      </div>
-
-      <mat-divider></mat-divider>
-
-      <div class="security-item">
-        <div class="security-info">
-          <h4>登录历史</h4>
-          <p>最近登录：{{ formatDate(currentUser?.last_login_at) }}</p>
-        </div>
-        <button mat-button color="primary">查看登录记录</button>
-      </div>
-    </mat-card>
+<div class="profile-container">
+  <div class="page-header">
+    <h1>个人资料</h1>
+    <div class="header-actions">
+      <button mat-flat-button color="primary" *ngIf="!isEditing" (click)="startEditing()">
+        <mat-icon>edit</mat-icon>
+        编辑资料
+      </button>
+      <button mat-flat-button color="primary" *ngIf="isEditing" (click)="saveProfile(profileForm)">
+        <mat-icon>save</mat-icon>
+        保存修改
+      </button>
+      <button mat-flat-button color="warn" *ngIf="isEditing" (click)="cancelEditing()">
+        <mat-icon>cancel</mat-icon>
+        取消
+      </button>
+      <button mat-flat-button color="accent" (click)="changePassword()">
+        <mat-icon>lock</mat-icon>
+        修改密码
+      </button>
+    </div>
   </div>
 
+  <form #profileForm="ngForm">
+    <div class="profile-content">
+      <!-- 头像和基本信息 -->
+      <mat-card class="profile-card">
+        <mat-card-content>
+          <div class="avatar-section">
+            <div class="avatar-container">
+              <img 
+                [src]="userProfile.avatar" 
+                alt="用户头像" 
+                class="user-avatar"
+              >
+              <div *ngIf="isEditing" class="avatar-upload-overlay">
+                <label for="avatar-upload">
+                  <mat-icon>photo_camera</mat-icon>
+                  <input 
+                    id="avatar-upload" 
+                    type="file" 
+                    accept="image/*" 
+                    (change)="updateAvatar($event)"
+                    style="display: none;"
+                  >
+                </label>
+              </div>
+            </div>
+          </div>
 
+          <!-- 非编辑模式下显示文本 -->
+          <div class="info-display" *ngIf="!isEditing">
+            <div class="info-item">
+              <div class="info-label">昵称</div>
+              <div class="info-value">{{ userProfile.nickname || '无' }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">邮箱</div>
+              <div class="info-value">{{ userProfile.email || '无' }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">手机号</div>
+              <div class="info-value">{{ userProfile.phone || '无' }}</div>
+            </div>
+          </div>
+          
+          <!-- 编辑模式下显示表单 -->
+          <div class="form-edit" *ngIf="isEditing">
+            <div class="form-group">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>昵称</mat-label>
+                <input 
+                  matInput 
+                  [(ngModel)]="userProfile.nickname" 
+                  name="nickname"
+                  required
+                >
+              </mat-form-field>
+            </div>
+
+            <div class="form-group">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>邮箱</mat-label>
+                <input 
+                  matInput 
+                  [(ngModel)]="userProfile.email" 
+                  name="email" 
+                  type="email"
+                  required
+                >
+              </mat-form-field>
+            </div>
+
+            <div class="form-group">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>手机号</mat-label>
+                <input 
+                  matInput 
+                  [(ngModel)]="userProfile.phone" 
+                  name="phone"
+                >
+              </mat-form-field>
+            </div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- 账户信息 -->
+      <div class="detail-section">
+        <mat-card class="account-card">
+          <mat-card-title>账户信息</mat-card-title>
+          <mat-card-content>
+            <mat-list>
+              <mat-list-item>
+                <mat-icon matListItemIcon>account_circle</mat-icon>
+                <div matListItemTitle>用户ID</div>
+                <div matListItemLine>{{ userProfile.id }}</div>
+              </mat-list-item>
+              <mat-divider></mat-divider>
+              <mat-list-item>
+                <mat-icon matListItemIcon>access_time</mat-icon>
+                <div matListItemTitle>最后登录</div>
+                <div matListItemLine>{{ userProfile.lastLogin }}</div>
+              </mat-list-item>
+
+            </mat-list>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </div>
+  </form>
 </div>

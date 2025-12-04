@@ -7,14 +7,16 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 24px;
-  flex-wrap: wrap;
   gap: 16px;
+  flex-wrap: nowrap;
 }
 
 .page-header h1 {
   margin: 0;
   font-size: 24px;
   font-weight: 500;
+  flex-shrink: 0;
+  min-width: fit-content;
 }
 
 .header-actions {
@@ -23,13 +25,14 @@
 }
 
 .profile-content {
-  display: grid;
-  grid-template-columns: 350px 1fr;
+  display: flex;
+  flex-direction: column;
   gap: 24px;
 }
 
 .profile-card {
   height: fit-content;
+  width: 100%;
 }
 
 .avatar-section {
@@ -86,6 +89,8 @@
   align-items: center;
   gap: 8px;
   font-size: 14px;
+  flex-shrink: 0;
+  min-width: fit-content;
 }
 
 .status-dot {
@@ -120,6 +125,7 @@
 }
 
 .detail-section {
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 24px;

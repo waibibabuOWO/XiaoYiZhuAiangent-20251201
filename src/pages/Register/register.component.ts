@@ -6,6 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatCardModule } from '@angular/material/card';
+import { MatSelectModule } from '@angular/material/select';
 import { AuthService } from '../../services/auth.service';
 import { NotificationService } from '../../services/notification.service';
 
@@ -18,7 +19,8 @@ import { NotificationService } from '../../services/notification.service';
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
-    MatCardModule
+    MatCardModule,
+    MatSelectModule
   ],
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss'
@@ -29,7 +31,14 @@ export class RegisterComponent {
   confirmPassword: string = '';
   name: string = '';
   phone: string = '';
+  role: string = 'user'; // 默认角色为普通用户
   isLoading: boolean = false;
+  
+  // 角色选项
+  roleOptions = [
+    { value: 'user', label: '普通用户' },
+    { value: 'shop_owner', label: '商家' }
+  ];
 
   constructor(
     private authService: AuthService,
@@ -57,7 +66,8 @@ export class RegisterComponent {
       password: this.password,
       name: this.name,
       phone: this.phone,
-      username: this.email // 添加 username 字段，使用 email 作为 username
+      username: this.email, // 添加 username 字段，使用 email 作为 username
+      role: this.role // 添加角色字段
     };
     
     this.authService.register(registerData).subscribe({

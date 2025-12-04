@@ -453,8 +453,9 @@ export class NotificationService implements OnInit {
             resolve();
           },
           error: (error) => {
-            console.error('同步服务器通知失败:', error);
-            reject(error);
+            console.warn('同步服务器通知失败:', error);
+            // 通知API失败不影响主流程，直接resolve
+            resolve();
           }
         });
     });

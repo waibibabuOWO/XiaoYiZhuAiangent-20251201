@@ -1,7 +1,7 @@
 // 开发环境配置
 export const environment = {
   production: false,
-  apiUrl: 'http://localhost:5000/api',
+  apiUrl: 'http://localhost:5000',
   websocketUrl: 'ws://localhost:5000/ws',
   wsUrl: 'ws://localhost:5000/ws',
   mockDataEnabled: false, // 禁用模拟数据，使用真实API

@@ -67,10 +67,12 @@ export class AuthService implements OnInit {
    * 获取认证头信息
    */
   private getAuthHeaders(): HttpHeaders {
+    let headers = new HttpHeaders();
     const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
-    return new HttpHeaders({
-      'Authorization': `Bearer ${token}`
-    });
+    if (token) {
+      headers = headers.set('Authorization', `Bearer ${token}`);
+    }
+    return headers;
   }
 
   /**
@@ -84,8 +86,8 @@ export class AuthService implements OnInit {
     
     if (isAuthenticated && userInfo) {
       this.currentUserSubject.next(JSON.parse(userInfo));
-      // 尝试连接WebSocket
-      this.websocketService.connect();
+      // 暂时禁用WebSocket连接，等待后端实现
+      // this.websocketService.connect();
     } else {
       this.currentUserSubject.next(null);
     }
@@ -98,14 +100,28 @@ export class AuthService implements OnInit {
    * @param credentials 登录凭证
    */
   login(credentials: LoginRequest): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${this.baseUrl}/login`, credentials).pipe(
-      tap((response) => {
+    return this.http.post<any>(`${this.baseUrl}/login`, credentials).pipe(
+      map((response) => {
+        // 转换后端返回格式为前端期望格式
+        const loginResponse: LoginResponse = {
+          token: response.access_token || '',
+          refresh_token: response.refresh_token || '',
+          expires_in: response.expires_in || 3600,
+          user: response.user
+        };
+        return loginResponse;
+      }),
+      tap((loginResponse) => {
         // 存储认证信息
-        this.setAuthData(response);
-        // 连接WebSocket
-        this.websocketService.connect();
+        this.setAuthData(loginResponse);
+        // 暂时禁用WebSocket连接，等待后端实现
+        // this.websocketService.connect();
         // 通知认证状态变化
         this.authStateChange.next(true);
+      }),
+      catchError((error) => {
+        // 重新抛出错误，让组件处理
+        throw error;
       })
     );
   }
@@ -119,8 +135,8 @@ export class AuthService implements OnInit {
       tap((response) => {
         // 存储认证信息
         this.setAuthData(response);
-        // 连接WebSocket
-        this.websocketService.connect();
+        // 暂时禁用WebSocket连接，等待后端实现
+        // this.websocketService.connect();
         // 通知认证状态变化
         this.authStateChange.next(true);
       })
@@ -259,7 +275,18 @@ export class AuthService implements OnInit {
   getProfile(): Observable<{ user: User }> {
     return this.http.get<{ user: User }>(`${this.userUrl}/profile`, {
       headers: this.getAuthHeaders()
-    });
+    }).pipe(
+      catchError(error => {
+        console.error('获取用户信息失败:', error);
+        // 尝试从本地存储获取用户信息作为备选
+        const userInfo = localStorage.getItem(STORAGE_KEYS.USER_INFO);
+        if (userInfo) {
+          return of({ user: JSON.parse(userInfo) });
+        }
+        // 如果本地存储也没有用户信息，返回空用户对象
+        return of({ user: {} as User });
+      })
+    );
   }
 
   /**
@@ -379,8 +406,8 @@ export class AuthService implements OnInit {
    * 设置认证数据
    */
   private setAuthData(response: LoginResponse | RefreshTokenResponse): void {
-    // 安全地访问令牌信息
-    const accessToken = 'access_token' in response ? response.access_token : '';
+    // 安全地访问令牌信息 - 同时处理token和access_token字段
+    const accessToken = ('token' in response ? response.token : '') || ('access_token' in response ? response.access_token : '');
     const refreshToken = 'refresh_token' in response ? response.refresh_token : '';
     const expiresIn = 'expires_in' in response ? response.expires_in : 3600;
     
@@ -503,4 +530,5 @@ export class AuthService implements OnInit {
   sendVerificationCode(phone: string): Observable<any> {
     return this.http.post(`${this.baseUrl}/verify-code/send`, { phone });
   }
+
 }

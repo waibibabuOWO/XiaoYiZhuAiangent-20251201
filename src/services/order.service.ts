@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../environments/environment';
 import { Order, OrderListRequest, OrderListResponse, OrderDetailResponse, OrderStatus } from '../models/order.model';
+import { STORAGE_KEYS } from '../shared/constants';
 
 @Injectable({
   providedIn: 'root'
@@ -11,6 +12,20 @@ export class OrderService {
   private baseUrl = `${environment.apiUrl}/api/orders`;
 
   constructor(private http: HttpClient) { }
+
+  /**
+   * 获取认证头信息
+   */
+  private getAuthHeaders(): HttpHeaders {
+    let headers = new HttpHeaders({
+      'Content-Type': 'application/json'
+    });
+    const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+    if (token) {
+      headers = headers.set('Authorization', `Bearer ${token}`);
+    }
+    return headers;
+  }
 
   /**
    * 获取订单列表
@@ -30,7 +45,8 @@ export class OrderService {
     }
     
     return this.http.get<OrderListResponse>(this.baseUrl, {
-      params
+      params,
+      headers: this.getAuthHeaders()
     });
   }
 
@@ -40,7 +56,9 @@ export class OrderService {
    * @returns 订单详情
    */
   getOrderDetail(orderId: string): Observable<OrderDetailResponse> {
-    return this.http.get<OrderDetailResponse>(`${this.baseUrl}/${orderId}`);
+    return this.http.get<OrderDetailResponse>(`${this.baseUrl}/${orderId}`, {
+      headers: this.getAuthHeaders()
+    });
   }
 
   /**
@@ -49,7 +67,9 @@ export class OrderService {
    * @returns 订单详情
    */
   getOrderByPlatformId(platformOrderId: string): Observable<OrderDetailResponse> {
-    return this.http.get<OrderDetailResponse>(`${this.baseUrl}/platform/${platformOrderId}`);
+    return this.http.get<OrderDetailResponse>(`${this.baseUrl}/platform/${platformOrderId}`, {
+      headers: this.getAuthHeaders()
+    });
   }
 
   /**
@@ -75,7 +95,9 @@ export class OrderService {
       cancelled: number;
       refunded: number;
       total: number;
-    }>(`${this.baseUrl}/statistics`);
+    }>(`${this.baseUrl}/statistics`, {
+      headers: this.getAuthHeaders()
+    });
   }
 
   /**
@@ -94,7 +116,9 @@ export class OrderService {
       total_amount: number;
       payment_methods: PaymentMethod[];
       expire_time: string;
-    }>(`${this.baseUrl}/${orderId}/payment`);
+    }>(`${this.baseUrl}/${orderId}/payment`, {
+      headers: this.getAuthHeaders()
+    });
   }
 
   /**
@@ -117,7 +141,9 @@ export class OrderService {
       status: string;
       tracking_url: string;
       events: TrackingEvent[];
-    }>(`${this.baseUrl}/${orderId}/tracking`);
+    }>(`${this.baseUrl}/${orderId}/tracking`, {
+      headers: this.getAuthHeaders()
+    });
   }
 }
 

@@ -67,10 +67,9 @@ export interface PrivacySetting {
 export interface LoginRequest {
   username: string;
   password: string;
-  remember_me?: boolean;
-  // 兼容现有字段
   email?: string;
   phone?: string;
+  remember_me?: boolean;
 }
 
 export interface LoginResponse {
@@ -78,6 +77,8 @@ export interface LoginResponse {
   refresh_token: string;
   expires_in: number;
   user: User;
+  // 兼容后端返回的access_token字段
+  access_token?: string;
 }
 
 export interface CaptchaLoginRequest {
@@ -92,6 +93,7 @@ export interface RegisterRequest {
   email: string;
   nickname?: string;
   phone?: string;
+  role?: string;
   // 兼容现有字段
   code?: string;
   name?: string;
@@ -154,6 +156,7 @@ export interface ChangePasswordRequest {
 }
 
 export interface UpdateUserProfileRequest {
+  name?: string;
   nickname?: string;
   avatar?: string;
   email?: string;
