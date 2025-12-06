@@ -64,13 +64,72 @@ button {
   text-align: center;
   padding: 16px;
   background-color: #fafafa;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
 }
 
 .footer-links a {
   color: #3f51b5;
   text-decoration: none;
+  transition: color 0.3s ease;
 }
 
 .footer-links a:hover {
   text-decoration: underline;
+  color: #2c387e;
+}
+
+.footer-links .divider {
+  color: #9e9e9e;
+  font-size: 12px;
+}
+
+.error-message {
+  background-color: #ffebee;
+  color: #c62828;
+  padding: 12px;
+  border-radius: 4px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  border-left: 4px solid #c62828;
+}
+
+.error-field {
+  mat-form-field {
+    .mat-form-field-outline {
+      color: #f44336;
+    }
+    .mat-input-element {
+      color: #d32f2f;
+    }
+  }
+}
+
+mat-form-field {
+  transition: all 0.3s ease;
+}
+
+button[mat-icon-button] {
+  color: rgba(0, 0, 0, 0.54);
+  transition: color 0.3s ease;
+  
+  &:hover {
+    color: rgba(0, 0, 0, 0.87);
+    background-color: rgba(0, 0, 0, 0.04);
+  }
+}
+
+button[mat-raised-button] {
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.24);
+  
+  &:hover {
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.23), 0 2px 4px rgba(0, 0, 0, 0.12);
+  }
+  
+  &:disabled {
+    box-shadow: none;
+  }
 }

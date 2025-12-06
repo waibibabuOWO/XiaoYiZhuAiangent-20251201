@@ -6,6 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '../../services/auth.service';
 import { NotificationService } from '../../services/notification.service';
 
@@ -18,7 +19,8 @@ import { NotificationService } from '../../services/notification.service';
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
-    MatCardModule
+    MatCardModule,
+    MatIconModule
   ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss'
@@ -27,7 +29,10 @@ export class LoginComponent {
   email: string = '';
   password: string = '';
   isLoading: boolean = false;
-  showRegister: boolean = false;
+  showPassword: boolean = false;
+  showEmailError: boolean = false;
+  showPasswordError: boolean = false;
+  errorMessage: string = '';
 
   constructor(
     private authService: AuthService,
@@ -36,8 +41,33 @@ export class LoginComponent {
   ) {}
 
   onSubmit() {
-    if (!this.email || !this.password) {
-      this.notificationService.show('错误', '请输入邮箱和密码', { type: 'error' });
+    // 清除之前的错误状态
+    this.showEmailError = false;
+    this.showPasswordError = false;
+    this.errorMessage = '';
+
+    if (!this.email) {
+      this.showEmailError = true;
+      this.errorMessage = '请输入邮箱';
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(this.email)) {
+      this.showEmailError = true;
+      this.errorMessage = '请输入有效的邮箱地址';
+      return;
+    }
+
+    if (!this.password) {
+      this.showPasswordError = true;
+      this.errorMessage = '请输入密码';
+      return;
+    }
+
+    if (this.password.length < 6) {
+      this.showPasswordError = true;
+      this.errorMessage = '密码长度不能少于6个字符';
       return;
     }
 
@@ -71,5 +101,15 @@ export class LoginComponent {
     event.preventDefault();
     // 导航到注册页面
     this.router.navigate(['/register']);
+  }
+
+  goToForgotPassword(event: Event) {
+    event.preventDefault();
+    // 导航到忘记密码页面
+    this.router.navigate(['/forgot-password']);
+  }
+
+  togglePasswordVisibility() {
+    this.showPassword = !this.showPassword;
   }
 }

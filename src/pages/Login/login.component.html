@@ -6,7 +6,12 @@
     </mat-card-header>
     <mat-card-content>
       <form (ngSubmit)="onSubmit()" #loginForm="ngForm">
-        <mat-form-field appearance="outline" class="full-width">
+        <!-- 全局错误消息 -->
+        <div *ngIf="errorMessage" class="error-message">
+          {{ errorMessage }}
+        </div>
+        
+        <mat-form-field appearance="outline" class="full-width" [ngClass]="{ 'error-field': showEmailError }">
           <mat-label>邮箱</mat-label>
           <input 
             matInput 
@@ -16,18 +21,30 @@
             required 
             placeholder="请输入邮箱地址"
           >
+          <mat-error *ngIf="showEmailError">请输入有效的邮箱地址</mat-error>
         </mat-form-field>
         
-        <mat-form-field appearance="outline" class="full-width">
+        <mat-form-field appearance="outline" class="full-width" [ngClass]="{ 'error-field': showPasswordError }">
           <mat-label>密码</mat-label>
           <input 
             matInput 
-            type="password" 
+            [type]="showPassword ? 'text' : 'password'" 
             [(ngModel)]="password" 
             name="password" 
             required 
             placeholder="请输入密码"
+            minlength="6"
           >
+          <button 
+            mat-icon-button 
+            matSuffix 
+            type="button" 
+            (click)="togglePasswordVisibility()"
+            aria-label="显示/隐藏密码"
+          >
+            <mat-icon>{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+          <mat-error *ngIf="showPasswordError">密码长度不能少于6个字符</mat-error>
         </mat-form-field>
         
         <button 
@@ -40,12 +57,12 @@
           {{ isLoading ? '登录中...' : '登录' }}
         </button>
         
-
       </form>
     </mat-card-content>
     <mat-card-footer>
       <div class="footer-links">
-        <a href="#">忘记密码？</a>
+        <a href="#" (click)="goToForgotPassword($event)">忘记密码？</a>
+        <span class="divider">|</span>
         <a href="#" (click)="goToRegister($event)">立即注册</a>
       </div>
     </mat-card-footer>

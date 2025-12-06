@@ -93,34 +93,22 @@ export class ChatConsoleComponent implements OnInit {
     this.loadConversations();
   }
 
-  async loadConversations() {
-    try {
-      // 修复类型不匹配问题，使用订阅方式获取数据
-      this.conversationService.getConversations().subscribe({
-        next: (response) => {
-          this.conversations = response.conversations || [];
-          // 默认选中第一个对话
-          if (this.conversations.length > 0) {
-            this.selectConversation(this.conversations[0]);
-          }
-        },
-        error: (error) => {
-          console.error('加载对话列表失败:', error);
-          // 如果出错，使用硬编码的模拟数据
-          this.conversations = this.getMockConversations();
-          if (this.conversations.length > 0) {
-            this.selectConversation(this.conversations[0]);
-          }
+  loadConversations() {
+    // 修复类型不匹配问题，使用订阅方式获取数据
+    this.conversationService.getConversations().subscribe({
+      next: (response) => {
+        this.conversations = response.conversations || [];
+        // 默认选中第一个对话
+        if (this.conversations.length > 0) {
+          this.selectConversation(this.conversations[0]);
         }
-      });
-    } catch (error) {
-      console.error('加载对话列表异常:', error);
-      // 异常情况下使用模拟数据
-      this.conversations = this.getMockConversations();
-      if (this.conversations.length > 0) {
-        this.selectConversation(this.conversations[0]);
+      },
+      error: (error) => {
+        console.error('加载对话列表失败:', error);
+        // 可以在这里添加用户友好的错误提示
+        alert('加载对话列表失败: ' + (error.error?.message || error.message));
       }
-    }
+    });
   }
 
   // 打开添加新对话对话框
@@ -168,79 +156,22 @@ export class ChatConsoleComponent implements OnInit {
     });
   }
 
-  async loadMessages(conversationId: string) {
-    try {
-      // 使用正确的方式调用getConversationMessages
-      this.conversationService.getConversationMessages(conversationId).subscribe({
-        next: (response: any) => {
-          this.messages = response.messages || [];
-          this.scrollToBottom();
-        },
-        error: (error) => {
-          console.error('加载消息失败:', error);
-          // 出错时使用模拟数据
-          this.messages = this.getMockMessages(conversationId);
-          this.scrollToBottom();
-        }
-      });
-    } catch (error) {
-      console.error('加载消息异常:', error);
-      this.messages = this.getMockMessages(conversationId);
-      this.scrollToBottom();
-    }
+  loadMessages(conversationId: string) {
+    // 使用正确的方式调用getConversationMessages
+    this.conversationService.getConversationMessages(conversationId).subscribe({
+      next: (response: any) => {
+        this.messages = response.messages || [];
+        this.scrollToBottom();
+      },
+      error: (error) => {
+        console.error('加载消息失败:', error);
+        // 可以在这里添加用户友好的错误提示
+        alert('加载消息失败: ' + (error.error?.message || error.message));
+      }
+    });
   }
 
-  // 直接在组件中提供模拟数据作为后备
-  getMockConversations(): Conversation[] {
-    return [
-      {
-        id: '1',
-        user_id: 'user1',
-        user_name: '张三',
-        status: 'active',
-        last_message: '您好，我想咨询一下产品的价格',
-        last_message_at: '2024-01-15T10:30:00',
-        unread_count: 2,
-        created_at: '2024-01-15T10:30:00',
-        updated_at: '2024-01-15T10:30:00',
-        customer_info: {
-          name: '张三',
-          phone: '13800138001'
-        }
-      },
-      {
-        id: '2',
-        user_id: 'user2',
-        user_name: '李四',
-        status: 'closed',
-        last_message: '谢谢您的帮助，我已经了解了',
-        last_message_at: '2024-01-15T09:15:00',
-        unread_count: 0,
-        created_at: '2024-01-15T09:15:00',
-        updated_at: '2024-01-15T09:15:00',
-        rating: 5,
-        customer_info: {
-          name: '李四',
-          phone: '13800138002'
-        }
-      },
-      {
-        id: '3',
-        user_id: 'user3',
-        user_name: '王五',
-        status: 'active',
-        last_message: '我需要人工客服的帮助',
-        last_message_at: '2024-01-14T16:45:00',
-        unread_count: 1,
-        created_at: '2024-01-14T16:45:00',
-        updated_at: '2024-01-14T16:45:00',
-        customer_info: {
-          name: '王五',
-          phone: '13800138003'
-        }
-      }
-    ];
-  }
+
 
   selectConversation(conversation: Conversation) {
     this.selectedConversation = conversation;
@@ -286,67 +217,9 @@ export class ChatConsoleComponent implements OnInit {
     // 这里可以添加过滤逻辑
   }
 
-  // 提供模拟消息数据
-  getMockMessages(conversationId: string): Message[] {
-    return [
-      {
-        id: 'msg-001',
-        conversation_id: conversationId,
-        sender_type: 'customer',
-        content: '你好，我想咨询一下产品',
-        message_type: 'text',
-        created_at: new Date(Date.now() - 20 * 60 * 1000).toISOString()
-      },
-      {
-        id: 'msg-002',
-        conversation_id: conversationId,
-        sender_type: 'service',
-        content: '您好！请问有什么可以帮助您的？',
-        message_type: 'text',
-        created_at: new Date(Date.now() - 19 * 60 * 1000).toISOString()
-      },
-      {
-        id: 'msg-003',
-        conversation_id: conversationId,
-        sender_type: 'customer',
-        content: '我想了解一下智能手表的功能和价格',
-        message_type: 'text',
-        created_at: new Date(Date.now() - 15 * 60 * 1000).toISOString()
-      }
-    ];
-  }
 
-  // 模拟发送消息
-  sendMessage() {
-    if (!this.newMessage.trim() || !this.selectedConversation) return;
-    
-    const mockMessage: Message = {
-      id: `msg-${++this.currentMessageId}`,
-      conversation_id: this.selectedConversation?.id || '',
-      sender_type: 'service',
-      content: this.newMessage.trim(),
-      message_type: 'text',
-      created_at: new Date().toISOString()
-    };
-    
-    this.messages.push(mockMessage);
-    this.newMessage = '';
-    this.scrollToBottom();
-    
-    // 模拟客户回复
-    setTimeout(() => {
-      const replyMessage: Message = {
-        id: `msg-${++this.currentMessageId}`,
-        conversation_id: this.selectedConversation?.id || '',
-        sender_type: 'customer',
-        content: '感谢您的回复！',
-        message_type: 'text',
-        created_at: new Date().toISOString()
-      };
-      this.messages.push(replyMessage);
-      this.scrollToBottom();
-    }, 1000);
-  }
+
+
 
   handleSendMessage(messageText: string) {
     if (!this.selectedConversation || !messageText.trim()) return;

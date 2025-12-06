@@ -26,8 +26,8 @@ import { WebSocketService } from './websocket.service';
   providedIn: 'root'
 })
 export class AuthService implements OnInit {
-  private baseUrl = `${environment.apiUrl}/auth`;
-  private userUrl = `${environment.apiUrl}/users`;
+  private baseUrl = `${environment.apiUrl}/api/auth`;
+  private userUrl = `${environment.apiUrl}/api/users`;
 
   // 用户状态相关
   private currentUserSubject: BehaviorSubject<User | null>;
@@ -100,7 +100,9 @@ export class AuthService implements OnInit {
    * @param credentials 登录凭证
    */
   login(credentials: LoginRequest): Observable<LoginResponse> {
-    return this.http.post<any>(`${this.baseUrl}/login`, credentials).pipe(
+    const url = `${this.baseUrl}/login`;
+    console.log('Login URL:', url);
+    return this.http.post<any>(url, credentials).pipe(
       map((response) => {
         // 转换后端返回格式为前端期望格式
         const loginResponse: LoginResponse = {
@@ -391,6 +393,13 @@ export class AuthService implements OnInit {
     }).pipe(
       tap(() => {
         this.clearAuthData();
+        this.logoutEvent.next(true);
+        this.logoutEvent.complete();
+      }),
+      catchError(() => {
+        this.logoutEvent.next(false);
+        this.logoutEvent.complete();
+        throw new Error('登出失败');
       })
     );
   }
@@ -400,6 +409,8 @@ export class AuthService implements OnInit {
    */
   forceLogout(): void {
     this.clearAuthData();
+    this.logoutEvent.next(true);
+    this.logoutEvent.complete();
   }
 
   /**
@@ -490,21 +501,13 @@ export class AuthService implements OnInit {
    * 提供登出事件的Observable
    */
   onLogout(): Observable<boolean> {
-    const logout$ = new Subject<boolean>();
-    
-    this.logout().subscribe({
-      next: () => {
-        logout$.next(true);
-        logout$.complete();
-      },
-      error: () => {
-        logout$.next(false);
-        logout$.complete();
-      }
-    });
-    
-    return logout$;
+    // 这里不应该自动调用logout()方法
+    // 只返回一个Subject，当实际登出时由logout()方法触发
+    return this.logoutEvent;
   }
+
+  // 登出事件Subject
+  private logoutEvent = new Subject<boolean>();
   
   // 获取用户信息
   getUser(): User | null {
@@ -518,6 +521,11 @@ export class AuthService implements OnInit {
       }
     }
     return null;
+  }
+
+  // 获取认证令牌
+  getToken(): string | null {
+    return localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
   }
   
   // 检查是否认证

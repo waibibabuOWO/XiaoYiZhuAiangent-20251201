@@ -9,7 +9,7 @@ import { STORAGE_KEYS } from '../shared/constants';
   providedIn: 'root'
 })
 export class DepartmentService {
-  private baseUrl = `${environment.apiUrl}/departments`;
+  private baseUrl = `${environment.apiUrl}/api/departments`; // 添加/api前缀
 
   constructor(private http: HttpClient) { }
 

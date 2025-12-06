@@ -7,19 +7,50 @@ const dotenv = require('dotenv');
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
+
+// 创建uploads目录（如果不存在）
+const uploadsDir = path.join(__dirname, 'uploads');
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
+
+// 配置multer存储
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, uploadsDir);
+  },
+  filename: function (req, file, cb) {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+const upload = multer({ storage: storage });
 
 // 加载环境变量
-dotenv.config();
+const envPath = path.resolve(__dirname, '.env');
+dotenv.config({ path: envPath });
+console.log('Loaded .env file from:', envPath);
 
 // 创建Express应用
 const app = express();
+
+// 调试中间件：打印所有请求的URL
+app.use((req, res, next) => {
+  console.log('Received request:', req.method, req.originalUrl);
+  next();
+});
 
 // 配置中间件
 app.use(cors());
 app.use(helmet());
 app.use(morgan('dev'));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
 
 // 连接数据库
 const connectDB = async () => {
@@ -38,15 +69,13 @@ const connectDB = async () => {
 // 导入模型
 const User = require('./models/user');
 const AIConfig = require('./models/aiconfig');
-// Order 模型
+const AIAnalytics = require('./models/ai_analytics');
+const Product = require('./models/product');
+
 const Order = require('./models/order');
-// Conversation 模型
+
 const Conversation = require('./models/conversation');
 const Message = require('./models/message');
-
-// 导入服务
-const { CozeService } = require('./services/coze.service');
-const cozeService = new CozeService();
 
 // JWT密钥
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
@@ -54,7 +83,7 @@ const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
 // 生成JWT令牌
 const generateToken = (user) => {
   return jwt.sign(
-    { id: user._id, email: user.email, role: user.role },
+    { id: user._id, email: user.email, role: user.role, shop_id: user.shop_id },
     JWT_SECRET,
     { expiresIn: '24h' }
   );
@@ -72,12 +101,47 @@ const verifyToken = (req, res, next) => {
     req.user = decoded;
     next();
   } catch (error) {
-    res.status(401).json({ message: '无效的令牌' });
+    return res.status(401).json({ message: '无效的令牌' });
   }
 };
 
+// 导入服务
+const { CozeService } = require('./services/coze.service');
+const cozeService = new CozeService();
+
+// Analytics路由
+app.get('/api/analytics/ai', verifyToken, async (req, res) => {
+  try {
+    const { startDate, endDate } = req.query;
+    const shopId = req.user.shop_id;
+
+    let query = { shop_id: shopId };
+
+    if (startDate && endDate) {
+      query.date = {
+        $gte: new Date(startDate),
+        $lte: new Date(endDate)
+      };
+    } else {
+      // 默认获取过去7天的数据
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+      query.date = { $gte: sevenDaysAgo };
+    }
+
+    const analytics = await AIAnalytics.find(query)
+      .sort({ date: 1 })
+      .select('-_id -shop_id -__v');
+
+    res.status(200).json(analytics);
+  } catch (error) {
+    console.error('获取AI分析数据失败:', error);
+    res.status(500).json({ message: '获取AI分析数据失败', error: error.message });
+  }
+});
+
 // API路由前缀
-const apiPrefix = '';
+const apiPrefix = '/api';
 
 // 测试端点：获取所有用户（仅用于开发调试）
 app.get(`${apiPrefix}/test/users`, async (req, res) => {
@@ -344,8 +408,11 @@ app.put(`${apiPrefix}/users/:id`, verifyToken, async (req, res) => {
   }
 });
 
+// 配置静态文件服务，使上传的头像可以被访问
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
 // 更新用户头像
-app.put(`${apiPrefix}/users/:id/avatar`, verifyToken, async (req, res) => {
+app.put(`${apiPrefix}/users/:id/avatar`, verifyToken, upload.single('avatar'), async (req, res) => {
   try {
     // 添加日志
     console.log('收到更新用户头像请求:', req.params.id);
@@ -356,7 +423,11 @@ app.put(`${apiPrefix}/users/:id/avatar`, verifyToken, async (req, res) => {
       return res.status(403).json({ message: '无权更新其他用户头像' });
     }
     
-    const { avatar } = req.body;
+    // 检查是否上传了文件
+    if (!req.file) {
+      console.log('更新用户头像失败: 未上传文件');
+      return res.status(400).json({ message: '请选择要上传的头像文件' });
+    }
     
     // 查找用户
     const user = await User.findById(req.params.id);
@@ -365,10 +436,11 @@ app.put(`${apiPrefix}/users/:id/avatar`, verifyToken, async (req, res) => {
       return res.status(404).json({ message: '用户不存在' });
     }
     
-    // 更新头像
-    user.avatar_url = avatar;
+    // 更新头像URL
+    const avatarUrl = `/uploads/${req.file.filename}`;
+    user.avatar_url = avatarUrl;
     await user.save();
-    console.log('用户头像更新成功:', user._id);
+    console.log('用户头像更新成功:', user._id, avatarUrl);
     
     // 返回更新后的用户信息
     const updatedUser = {
@@ -677,10 +749,34 @@ app.delete(`${apiPrefix}/users/:id`, verifyToken, async (req, res) => {
 // AI消息处理路由
 app.post(`${apiPrefix}/ai/chat`, async (req, res) => {
   try {
-    const { message, conversationId, userInfo } = req.body;
+    // 支持两种参数命名格式：驼峰式和下划线式
+    const message = req.body.message;
+    const conversationId = req.body.conversationId || req.body.conversation_id;
+    const userInfo = req.body.userInfo;
     
     if (!message) {
       return res.status(400).json({ message: '消息内容不能为空' });
+    }
+    
+    // 保存用户消息到数据库
+    try {
+      // 只有当conversationId是有效的ObjectId时才保存到数据库
+      if (mongoose.Types.ObjectId.isValid(conversationId)) {
+        const userMessage = await Message.create({
+          conversation_id: conversationId,
+          content: message,
+          sender_type: 'customer',
+          sender_id: userInfo?.id || 'anonymous',
+          sender_name: userInfo?.name || '匿名用户',
+          content_type: 'text',
+          message_direction: 'incoming',
+          message_type: 'normal'
+        });
+        console.log('用户消息已保存到数据库:', userMessage._id);
+      }
+    } catch (dbError) {
+      console.error('保存用户消息到数据库失败:', dbError.message);
+      // 保存失败不影响主要功能
     }
     
     // 调用Coze API
@@ -695,6 +791,33 @@ app.post(`${apiPrefix}/ai/chat`, async (req, res) => {
     res.status(500).json({ 
       success: false, 
       message: 'AI聊天请求失败',
+      error: error.message
+    });
+  }
+});
+
+// 获取聊天结果路由（用于轮询）
+app.get(`${apiPrefix}/ai/chat/:requestId`, async (req, res) => {
+  try {
+    const requestId = req.params.requestId;
+    const conversationId = req.query.conversationId || req.query.conversation_id;
+    
+    if (!requestId || !conversationId) {
+      return res.status(400).json({ message: '请求ID和对话ID不能为空' });
+    }
+    
+    // 调用Coze API获取聊天结果
+    const response = await cozeService.getChatResult(requestId, conversationId);
+    
+    res.json({
+      success: true,
+      data: response
+    });
+  } catch (error) {
+    console.error('获取聊天结果失败:', error.message);
+    res.status(500).json({ 
+      success: false, 
+      message: '获取聊天结果失败',
       error: error.message
     });
   }
@@ -750,21 +873,23 @@ app.put(`${apiPrefix}/ai/config`, verifyToken, async (req, res) => {
 });
 
 // 对话相关路由
-// 创建新对话
+// 创建新对话/通用对话
 app.post(`${apiPrefix}/conversations`, verifyToken, async (req, res) => {
   try {
-    const { user_name, initial_message, customer_info } = req.body;
+    const { user_id, user_name, user_avatar, initial_message, related } = req.body;
     
-    if (!user_name) {
-      return res.status(400).json({ message: '用户名不能为空' });
-    }
+    // 使用请求中的用户ID或当前登录用户ID
+    const actualUserId = user_id || req.user.id;
+    const actualUserName = user_name || `客户-${actualUserId}`;
     
     // 创建新对话
     const conversation = await Conversation.create({
-      user_id: req.user.id,
-      user_name,
-      initial_message,
-      customer_info,
+      shop_id: req.user.shop_id,
+      customer_user_id: actualUserId,
+      customer_name: actualUserName,
+      user_id: actualUserId, // 兼容前端字段名
+      user_name: actualUserName, // 兼容前端字段名
+      related: related || {},
       status: 'active',
       created_at: new Date(),
       updated_at: new Date()
@@ -774,84 +899,26 @@ app.post(`${apiPrefix}/conversations`, verifyToken, async (req, res) => {
     if (initial_message) {
       await Message.create({
         conversation_id: conversation._id,
-        sender_id: req.user.id,
-        sender_type: 'user',
         content: initial_message,
-        type: 'text',
-        created_at: new Date()
+        sender_type: 'customer', // 使用正确的sender_type值
+        sender_id: actualUserId,
+        sender_name: actualUserName,
+        content_type: 'text', // 使用正确的content_type字段名
+        message_direction: 'outgoing', // 添加message_direction字段
+        status: 'sent',
+        created_at: new Date(),
+        updated_at: new Date()
       });
     }
     
     res.status(201).json(conversation);
   } catch (error) {
-    console.error('创建对话失败:', error.message);
+    console.error('创建咨询会话失败:', error.message);
     res.status(500).json({ message: '服务器错误', error: error.message });
   }
 });
 
-// 创建订单相关对话
-app.post(`${apiPrefix}/conversations/order`, verifyToken, async (req, res) => {
-  try {
-    const { order_id, initial_message } = req.body;
-    
-    if (!order_id) {
-      return res.status(400).json({ message: '订单ID不能为空' });
-    }
-    
-    // 查找订单信息 - 使用platform_order_id而不是_id
-    const order = await Order.findOne({ platform_order_id: order_id });
-    if (!order) {
-      return res.status(404).json({ message: '订单不存在' });
-    }
-    
-    // 使用订单信息创建对话
-    const user_name = `客户-${req.user.id}`;
-    
-    // 创建新对话
-    const conversation = await Conversation.create({
-      shop_id: order.shop_id,
-      customer_user_id: req.user.id,
-      customer_name: user_name,
-      user_id: req.user.id, // 兼容前端字段名
-      user_name: user_name, // 兼容前端字段名
-      order_info: {
-        order_id: order._id,
-        platform_order_id: order.platform_order_id,
-        total_amount: order.total_amount,
-        status: order.status,
-        created_at: order.created_at
-      },
-      customer_info: {
-        order_id: order.platform_order_id,
-        platform_order_id: order.platform_order_id,
-        order_total: order.total_amount,
-        order_items: order.items,
-        status: order.status,
-        created_at: order.created_at
-      },
-      status: 'active',
-      created_at: new Date(),
-      updated_at: new Date()
-    });
-    
-    // 如果有初始消息，创建消息记录
-    if (initial_message) {
-      await Message.create({
-        conversation_id: conversation._id,
-        sender_id: req.user.id,
-        sender_type: 'user',
-        content: initial_message,
-        type: 'text',
-        created_at: new Date()
-      });
-    }
-    
-    res.status(201).json(conversation);
-  } catch (error) {
-    console.error('创建订单咨询会话失败:', error.message);
-    res.status(500).json({ message: '服务器错误', error: error.message });
-  }
-});
+
 
 // 获取对话列表
 app.get(`${apiPrefix}/conversations`, verifyToken, async (req, res) => {
@@ -881,13 +948,119 @@ app.get(`${apiPrefix}/conversations`, verifyToken, async (req, res) => {
   }
 });
 
+// 创建订单相关对话
+app.post(`${apiPrefix}/conversations/order`, verifyToken, async (req, res) => {
+  try {
+    const { order_id, initial_message } = req.body;
+    
+    if (!order_id) {
+      return res.status(400).json({ message: '订单ID不能为空' });
+    }
+    
+    // 查找订单信息 - 支持_id和platform_order_id两种格式
+    let order;
+    try {
+      // 首先尝试作为ObjectId查找
+      if (mongoose.Types.ObjectId.isValid(order_id)) {
+        order = await Order.findOne({ _id: order_id });
+      }
+      
+      // 如果没有找到，再尝试作为platform_order_id查找
+      if (!order) {
+        order = await Order.findOne({ platform_order_id: order_id });
+      }
+      
+      if (!order) {
+        return res.status(404).json({ message: '订单不存在' });
+      }
+    } catch (error) {
+      // 如果不是有效的ObjectId格式，直接尝试作为platform_order_id查找
+      order = await Order.findOne({ platform_order_id: order_id });
+      if (!order) {
+        return res.status(404).json({ message: '订单不存在' });
+      }
+    }
+    
+    // 使用订单信息创建对话
+    const user_name = `客户-${req.user.id}`;
+    
+    // 创建新对话
+    const conversation = await Conversation.create({
+      shop_id: order.shop_id,
+      customer_user_id: req.user.id,
+      customer_name: user_name,
+      user_id: req.user.id, // 兼容前端字段名
+      user_name: user_name, // 兼容前端字段名
+      related: {
+        order_id: order._id,
+        order_no: order.platform_order_id,
+        product_id: order.items && order.items.length > 0 ? order.items[0].product_id : '',
+        product_name: order.items && order.items.length > 0 ? order.items[0].product_name : '',
+        store_id: order.shop_id,
+        store_name: ''
+      },
+      order_info: {
+        order_id: order._id,
+        platform_order_id: order.platform_order_id,
+        total_amount: order.total_amount,
+        status: order.status,
+        created_at: order.created_at
+      },
+      customer_info: {
+        order_id: order.platform_order_id,
+        platform_order_id: order.platform_order_id,
+        order_total: order.total_amount,
+        order_items: order.items,
+        status: order.status,
+        created_at: order.created_at
+      },
+      status: 'active',
+      created_at: new Date(),
+      updated_at: new Date()
+    });
+    
+    // 如果有初始消息，创建消息记录
+    if (initial_message) {
+      await Message.create({
+        conversation_id: conversation._id,
+        content: initial_message,
+        sender_type: 'customer', // 使用正确的sender_type值
+        sender_id: req.user.id,
+        sender_name: user_name,
+        content_type: 'text', // 使用正确的content_type字段名
+        message_direction: 'outgoing', // 添加message_direction字段
+        status: 'sent',
+        created_at: new Date(),
+        updated_at: new Date()
+      });
+    }
+    
+    res.status(201).json(conversation);
+  } catch (error) {
+    console.error('创建订单咨询会话失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
 // 获取对话详情
 app.get(`${apiPrefix}/conversations/:id`, verifyToken, async (req, res) => {
   try {
-    const conversation = await Conversation.findOne({ 
-      _id: req.params.id,
-      user_id: req.user.id 
-    });
+    let conversation;
+    
+    // 根据用户类型使用不同的查询条件
+    if (req.user.role === 'shop_owner' || req.user.role === 'shop_employee') {
+      // 商家用户：通过shop_id查找
+      conversation = await Conversation.findOne({ 
+        _id: req.params.id,
+        shop_id: req.user.shop_id 
+      });
+    } else {
+      // 普通用户：通过customer_user_id查找
+      conversation = await Conversation.findOne({ 
+        _id: req.params.id,
+        customer_user_id: req.user.id 
+      });
+    }
     
     if (!conversation) {
       return res.status(404).json({ message: '对话不存在' });
@@ -900,11 +1073,128 @@ app.get(`${apiPrefix}/conversations/:id`, verifyToken, async (req, res) => {
   }
 });
 
+// 创建产品相关对话
+app.post(`${apiPrefix}/conversations/product`, verifyToken, async (req, res) => {
+  try {
+    const { product_id, initial_message } = req.body;
+    
+    if (!product_id) {
+      return res.status(400).json({ message: '产品ID不能为空' });
+    }
+    
+    // 查找产品信息
+    let product;
+    if (product_id.length === 24) {
+      // 如果是MongoDB ObjectID格式，使用_id查找
+      product = await Product.findOne({ _id: product_id });
+    } else {
+      // 否则使用platform_product_id查找
+      product = await Product.findOne({ platform_product_id: product_id });
+    }
+    
+    if (!product) {
+      return res.status(404).json({ message: '产品不存在' });
+    }
+    
+    // 使用产品信息创建对话
+    const user_name = `客户-${req.user.id}`;
+    
+    // 创建新对话
+    const conversation = await Conversation.create({
+      shop_id: product.shop_id,
+      customer_user_id: req.user.id,
+      customer_name: user_name,
+      user_id: req.user.id, // 兼容前端字段名
+      user_name: user_name, // 兼容前端字段名
+      product_info: {
+        product_id: product._id,
+        platform_product_id: product.platform_product_id,
+        name: product.name,
+        price: product.price,
+        images: product.images
+      },
+      customer_info: {
+        product_id: product.platform_product_id,
+        product_name: product.name,
+        product_price: product.price
+      },
+      status: 'active',
+      created_at: new Date(),
+      updated_at: new Date()
+    });
+    
+    // 如果有初始消息，创建消息记录
+    if (initial_message) {
+      await Message.create({
+        conversation_id: conversation._id,
+        content: initial_message,
+        sender_type: 'customer', // 使用正确的sender_type值
+        sender_id: req.user.id,
+        sender_name: user_name,
+        content_type: 'text', // 使用正确的content_type字段名
+        message_direction: 'outgoing', // 添加message_direction字段
+        status: 'sent',
+        created_at: new Date(),
+        updated_at: new Date()
+      });
+    }
+    
+    res.status(201).json(conversation);
+  } catch (error) {
+    console.error('创建产品咨询会话失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 产品相关路由
+// 获取产品列表
+app.get('/api/products', verifyToken, async (req, res) => {
+  try {
+    const products = await Product.find({}).sort({ created_at: -1 });
+    res.json({ 
+      products, 
+      total: products.length, 
+      page: 1, 
+      page_size: products.length 
+    });
+  } catch (error) {
+    console.error('获取产品列表失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 获取产品详情
+app.get('/api/products/:id', verifyToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    let product;
+    
+    // 支持_id和platform_product_id两种格式查询
+    if (id.length === 24) {
+      product = await Product.findById(id);
+    }
+    
+    if (!product) {
+      product = await Product.findOne({ platform_product_id: id });
+    }
+    
+    if (!product) {
+      return res.status(404).json({ message: '产品不存在' });
+    }
+    
+    res.json({ product });
+  } catch (error) {
+    console.error('获取产品详情失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
 // 订单相关路由
 // 获取订单列表
 app.get('/api/orders', verifyToken, async (req, res) => {
   try {
-    const orders = await Order.find({ user_id: req.user.id }).sort({ created_at: -1 });
+    // 修正字段名，使用customer_user_id而不是user_id
+    const orders = await Order.find({ customer_user_id: req.user.id }).sort({ created_at: -1 });
     res.json({
       orders,
       total: orders.length,
@@ -920,10 +1210,32 @@ app.get('/api/orders', verifyToken, async (req, res) => {
 // 获取订单详情
 app.get('/api/orders/:id', verifyToken, async (req, res) => {
   try {
-    const order = await Order.findOne({ _id: req.params.id, user_id: req.user.id });
-    if (!order) {
-      return res.status(404).json({ message: '订单不存在' });
+    const { id } = req.params;
+    let order;
+    
+    // 支持_id和platform_order_id两种格式查询
+    try {
+      // 首先尝试作为ObjectId查找
+      if (mongoose.Types.ObjectId.isValid(id)) {
+        order = await Order.findOne({ _id: id, customer_user_id: req.user.id });
+      }
+      
+      // 如果没有找到，再尝试作为platform_order_id查找
+      if (!order) {
+        order = await Order.findOne({ platform_order_id: id, customer_user_id: req.user.id });
+      }
+      
+      if (!order) {
+        return res.status(404).json({ message: '订单不存在' });
+      }
+    } catch (error) {
+      // 如果不是有效的ObjectId格式，直接尝试作为platform_order_id查找
+      order = await Order.findOne({ platform_order_id: id, customer_user_id: req.user.id });
+      if (!order) {
+        return res.status(404).json({ message: '订单不存在' });
+      }
     }
+    
     res.json({ order });
   } catch (error) {
     console.error('获取订单详情失败:', error.message);
@@ -934,7 +1246,8 @@ app.get('/api/orders/:id', verifyToken, async (req, res) => {
 // 获取订单统计信息
 app.get('/api/orders/statistics', verifyToken, async (req, res) => {
   try {
-    const userOrders = await Order.find({ user_id: req.user.id });
+    // 修正字段名，使用customer_user_id而不是user_id
+    const userOrders = await Order.find({ customer_user_id: req.user.id });
     
     // 统计各状态订单数量
     const stats = {
@@ -966,11 +1279,18 @@ app.get('/', (req, res) => {
   res.json({ message: 'Express服务器正在运行' });
 });
 
+// 404处理中间件
+app.use((req, res, next) => {
+  console.log('404 Not Found:', req.method, req.originalUrl);
+  res.status(404).json({ message: '接口不存在' });
+});
+
 // 错误处理中间件
 app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({ message: '服务器错误', error: process.env.NODE_ENV === 'development' ? err.message : {} });
+  console.error('Error:', err);
+  res.status(err.status || 500).json({ message: err.message || '服务器错误' });
 });
+
 
 // 设置端口
 const PORT = process.env.PORT || 5000;
@@ -1027,8 +1347,8 @@ const startServer = async () => {
     // 连接数据库
     await connectDB();
     
-    // 初始化示例用户
-    await initSampleUsers();
+    // 初始化示例用户（仅在需要时取消注释）
+    // await initSampleUsers();
     
     // 启动服务器
     app.listen(PORT, () => {

@@ -42,6 +42,27 @@ interface CreateUserForm {
   role: string;
 }
 
+interface AIPromptTemplates {
+  name?: string;
+  role?: string;
+  welcome?: string;
+  [key: string]: string | undefined;
+}
+
+interface AIConfig {
+  id?: string;
+  shop_id?: string;
+  model_name?: string;
+  temperature?: number;
+  max_tokens?: number;
+  prompt_templates: AIPromptTemplates;
+  handoff_triggers?: any[];
+  product_knowledge_base?: any;
+  is_active?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
 @Component({
   selector: 'app-settings',
   standalone: true,
@@ -76,14 +97,43 @@ export class SettingsComponent implements OnInit {
     name: '',
     role: 'user'
   };
+  
+  // AI配置
+  aiConfig: AIConfig = {
+    model_name: 'gpt-3.5-turbo',
+    temperature: 0.7,
+    max_tokens: 500,
+    prompt_templates: {
+      name: '销售助手',
+      role: '你是一位专业的销售助手，负责解答客户关于产品的问题，提供专业的销售建议，引导客户完成购买流程。',
+      welcome: '您好！欢迎来到我们的店铺。我是您的专属销售助手，请问有什么可以帮助您的吗？'
+    },
+    handoff_triggers: [],
+    product_knowledge_base: {},
+    is_active: true
+  };
 
   displayedColumns: string[] = ['name', 'email', 'username', 'role', 'status', 'actions'];
 
   constructor(private http: HttpClient, private dialog: MatDialog) {}
 
   ngOnInit(): void {
-    // 只有管理员可以获取用户列表
-    this.getUsers();
+    // 检查用户是否为管理员角色
+    const userInfo = localStorage.getItem('user_info');
+    if (userInfo) {
+      try {
+        const user = JSON.parse(userInfo);
+        // 只有管理员可以获取用户列表
+        if (user.role === 'admin') {
+          this.getUsers();
+        }
+      } catch (error) {
+        console.error('解析用户信息失败:', error);
+      }
+    }
+    
+    // 加载AI配置
+    this.getAIConfig();
   }
 
   // 获取认证头信息
@@ -255,6 +305,47 @@ export class SettingsComponent implements OnInit {
       console.log('恢复默认设置');
       alert('已恢复默认设置！');
     }
+  }
+  
+  // 获取AI配置
+  private getAIConfig(): void {
+    this.http.get<any>(`${environment.apiUrl}/api/ai/config`, {
+      headers: this.getAuthHeaders()
+    }).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.aiConfig = response.data;
+          // 确保prompt_templates属性存在
+          if (!this.aiConfig.prompt_templates) {
+            this.aiConfig.prompt_templates = {
+              name: '销售助手',
+              role: '你是一位专业的销售助手，负责解答客户关于产品的问题，提供专业的销售建议，引导客户完成购买流程。',
+              welcome: '您好！欢迎来到我们的店铺。我是您的专属销售助手，请问有什么可以帮助您的吗？'
+            };
+          }
+        }
+      },
+      error: (error) => {
+        console.error('获取AI配置失败:', error);
+      }
+    });
+  }
+  
+  // 保存AI配置
+  saveAIConfig(): void {
+    this.http.put<any>(`${environment.apiUrl}/api/ai/config`, this.aiConfig, {
+      headers: this.getAuthHeaders()
+    }).subscribe({
+      next: (response) => {
+        if (response.success) {
+          alert('AI配置已保存！');
+        }
+      },
+      error: (error) => {
+        console.error('保存AI配置失败:', error);
+        alert('保存AI配置失败: ' + (error.error?.message || error.message));
+      }
+    });
   }
 
   // 获取当前选中的设置组

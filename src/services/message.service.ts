@@ -122,8 +122,8 @@ export interface ConversationMember {
   providedIn: 'root'
 })
 export class MessageService {
-  private baseUrl = `${environment.apiUrl}/messages`;
-  private conversationUrl = `${environment.apiUrl}/conversations`;
+  private baseUrl = `${environment.apiUrl}/api/messages`;
+  private conversationUrl = `${environment.apiUrl}/api/conversations`;
 
   constructor(
     private http: HttpClient,

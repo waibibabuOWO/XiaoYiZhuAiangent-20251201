@@ -7,7 +7,7 @@ import { environment } from '../environments/environment';
   providedIn: 'root'
 })
 export class FileService {
-  private baseUrl = `${environment.apiUrl}/api/v1/files`;
+  private baseUrl = `${environment.apiUrl}/api/files`;
 
   constructor(private http: HttpClient) { }
 

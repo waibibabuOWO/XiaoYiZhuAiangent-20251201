@@ -30,8 +30,7 @@ import { AuthService } from '../../services/auth.service';
 export class DashboardComponent implements OnInit {
   title = '仪表盘';
   isExpanded = true;
-  user: any = null;
-  currentUser: any = null; // 添加currentUser属性
+  currentUser: any = null;
   isMobile = window.innerWidth < 768;
 
   // 根据用户角色动态生成菜单
@@ -41,27 +40,33 @@ export class DashboardComponent implements OnInit {
         icon: 'chat',
         label: '聊天控制台',
         path: 'chat-console'
-      },
-      {
-        icon: 'person',
-        label: '个人资料',
-        path: 'profile'
       }
     ];
 
     // 根据用户角色添加不同菜单
     if (this.currentUser?.role === 'ADMIN' || this.currentUser?.role === 'SUPERVISOR' || this.currentUser?.role === 'MANAGER') {
-      baseMenu.splice(1, 0, {
+      baseMenu.push({
         icon: 'analytics',
         label: '数据分析',
         path: 'analytics'
       });
-      baseMenu.splice(2, 0, {
+    }
+
+    // 系统设置只对管理员开放
+    if (this.currentUser?.role === 'ADMIN' || this.currentUser?.role === 'SUPERVISOR') {
+      baseMenu.push({
         icon: 'settings',
         label: '系统设置',
         path: 'settings'
       });
     }
+
+    // 个人资料对所有角色开放
+    baseMenu.push({
+      icon: 'person',
+      label: '个人资料',
+      path: 'profile'
+    });
 
     return baseMenu;
   }
@@ -69,7 +74,8 @@ export class DashboardComponent implements OnInit {
   constructor(private authService: AuthService, private router: Router) {}
 
   ngOnInit(): void {
-    this.user = this.authService.getUser();
+    // 设置当前用户
+    this.currentUser = this.authService.getUser();
     
     // 检查是否已登录
     if (!this.authService.isAuthenticated()) {
@@ -78,15 +84,15 @@ export class DashboardComponent implements OnInit {
     }
 
     // 检查用户角色，只有商家用户才能访问商家端
-    if (this.user && this.user.role !== 'shop_owner') {
+    if (this.currentUser && this.currentUser.role !== 'shop_owner' && this.currentUser.role !== 'ADMIN' && this.currentUser.role !== 'SUPERVISOR' && this.currentUser.role !== 'MANAGER') {
       this.router.navigate(['/user']);
       return;
     }
 
     // 如果是访客用户，使用默认名称
-    if (!this.user || !this.user.name) {
-      this.user = {
-        ...this.user,
+    if (!this.currentUser || !this.currentUser.name) {
+      this.currentUser = {
+        ...this.currentUser,
         name: '访客用户'
       };
     }
@@ -112,6 +118,13 @@ export class DashboardComponent implements OnInit {
   // 导航到指定页面
   navigateTo(path: string) {
     this.router.navigate([`/dashboard/${path}`]);
+    
+    // 更新标题
+    const menuItem = this.menuItems.find(item => item.path === path);
+    if (menuItem) {
+      this.title = menuItem.label;
+    }
+    
     if (this.isMobile) {
       this.isExpanded = false;
     }

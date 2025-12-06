@@ -21,7 +21,7 @@ import { STORAGE_KEYS } from '../shared/constants';
   providedIn: 'root'
 })
 export class CustomerService {
-  private baseUrl = `${environment.apiUrl}/customers`;
+  private baseUrl = `${environment.apiUrl}/api/customers`; // 添加/api前缀
 
   constructor(private http: HttpClient) { }
 

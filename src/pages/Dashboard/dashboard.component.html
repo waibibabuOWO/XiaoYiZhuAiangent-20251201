@@ -12,21 +12,9 @@
       <mat-icon *ngIf="!isExpanded">chat</mat-icon>
     </mat-toolbar>
     <mat-nav-list>
-      <mat-list-item (click)="navigateTo('chat-console')">
-        <mat-icon matListItemIcon>chat</mat-icon>
-        <span matListItemTitle *ngIf="isExpanded">聊天控制台</span>
-      </mat-list-item>
-      <mat-list-item (click)="navigateTo('analytics')">
-        <mat-icon matListItemIcon>bar_chart</mat-icon>
-        <span matListItemTitle *ngIf="isExpanded">数据分析</span>
-      </mat-list-item>
-      <mat-list-item (click)="navigateTo('settings')">
-        <mat-icon matListItemIcon>settings</mat-icon>
-        <span matListItemTitle *ngIf="isExpanded">系统设置</span>
-      </mat-list-item>
-      <mat-list-item (click)="navigateTo('profile')">
-        <mat-icon matListItemIcon>account_circle</mat-icon>
-        <span matListItemTitle *ngIf="isExpanded">个人资料</span>
+      <mat-list-item *ngFor="let item of menuItems" (click)="navigateTo(item.path)">
+        <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+        <span matListItemTitle *ngIf="isExpanded">{{ item.label }}</span>
       </mat-list-item>
     </mat-nav-list>
   </mat-sidenav>
@@ -43,7 +31,7 @@
       <span class="toolbar-title">{{ title }}</span>
       <span class="toolbar-spacer"></span>
       <div class="user-profile">
-        <span class="user-name">{{ user?.name }}</span>
+        <span class="user-name">{{ currentUser?.name }}</span>
         <button mat-icon-button [matMenuTriggerFor]="menu">
           <mat-icon>account_circle</mat-icon>
         </button>
@@ -63,46 +51,31 @@
     <div class="content">
       <div class="main-content">
         <!-- 基于角色显示不同的欢迎卡片 -->
-        <ng-container *ngIf="currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPERVISOR' || currentUser?.role === 'MANAGER'">
+        <ng-container *ngIf="currentUser?.role === 'shop_owner' || currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPERVISOR' || currentUser?.role === 'MANAGER'">
           <div class="welcome-card">
             <mat-card class="dashboard-card">
               <mat-card-header>
-                <mat-card-title>管理控制台概览</mat-card-title>
+                <mat-card-title>销售助手控制台概览</mat-card-title>
+                <mat-card-subtitle>{{ currentUser?.name }}，今天有什么可以帮助您的？</mat-card-subtitle>
               </mat-card-header>
               <mat-card-content>
                 <div class="stats-grid">
                   <div class="stat-item">
-                    <div class="stat-value">128</div>
+                    <div class="stat-value">--</div>
                     <div class="stat-label">今日对话数</div>
                   </div>
                   <div class="stat-item">
-                    <div class="stat-value">92%</div>
-                    <div class="stat-label">客户满意度</div>
+                    <div class="stat-value">--</div>
+                    <div class="stat-label">待回复消息</div>
                   </div>
                   <div class="stat-item">
-                    <div class="stat-value">45s</div>
+                    <div class="stat-value">--</div>
+                    <div class="stat-label">本月新客户</div>
+                  </div>
+                  <div class="stat-item">
+                    <div class="stat-value">--</div>
                     <div class="stat-label">平均响应时间</div>
                   </div>
-                  <div class="stat-item">
-                    <div class="stat-value">78%</div>
-                    <div class="stat-label">AI处理率</div>
-                  </div>
-                </div>
-              </mat-card-content>
-            </mat-card>
-          </div>
-        </ng-container>
-        
-        <ng-container *ngIf="currentUser?.role === 'AGENT' || currentUser?.role === 'VIEWER'">
-          <div class="welcome-card">
-            <mat-card class="dashboard-card user-card">
-              <mat-card-header>
-                <mat-card-title>欢迎回来，{{ currentUser?.name }}</mat-card-title>
-              </mat-card-header>
-              <mat-card-content>
-                <div class="user-welcome">
-                  <p>您可以开始使用聊天功能与客户进行交流。</p>
-                  <p class="tip">提示：点击左侧菜单的"聊天控制台"开始工作</p>
                 </div>
               </mat-card-content>
             </mat-card>

@@ -8,7 +8,7 @@ import { User, NotificationSetting, PrivacySetting } from '../models/user.model'
   providedIn: 'root'
 })
 export class UserService {
-  private baseUrl = `${environment.apiUrl}/api/v1/users`;
+  private baseUrl = `${environment.apiUrl}/api/users`;
 
   constructor(private http: HttpClient) { }
 
@@ -68,7 +68,7 @@ export class UserService {
    * @returns 客服状态信息
    */
   getServiceStatus(): Observable<ServiceStatus> {
-    return this.http.get<ServiceStatus>(`${environment.apiUrl}/api/v1/service/status`);
+    return this.http.get<ServiceStatus>(`${environment.apiUrl}/api/service/status`);
   }
 
   /**

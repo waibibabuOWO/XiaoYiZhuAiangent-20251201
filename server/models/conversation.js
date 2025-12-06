@@ -3,9 +3,9 @@ const mongoose = require('mongoose');
 
 // 定义会话模式
 const conversationSchema = new mongoose.Schema({
-  shop_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Shop', required: true },
-  customer_user_id: { type: String, required: true }, // 平台用户ID
-  customer_name: { type: String, required: true },
+  shop_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Shop', required: false },
+  customer_user_id: { type: String, required: false }, // 平台用户ID
+  customer_name: { type: String, required: false },
   customer_phone: { type: String },
   status: { 
     type: String, 

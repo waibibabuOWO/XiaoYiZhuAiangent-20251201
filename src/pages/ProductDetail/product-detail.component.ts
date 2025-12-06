@@ -93,17 +93,22 @@ export class ProductDetailComponent implements OnInit {
   onConsultService(): void {
     // 创建新会话并导航到聊天页面
     if (this.product) {
-      try {
-        // 模拟创建会话，因为conversationService可能没有createProductRelatedConversation方法
-        const mockConversationId = 'conv-' + Date.now();
-        console.log('Creating conversation for product:', this.product.id);
-        this.router.navigate(['/chat', mockConversationId], {
-          state: { product: this.product }
-        });
-      } catch (err) {
-        console.error('Failed to create conversation:', err);
-        // 处理错误
-      }
+      // 准备包含商品信息的初始消息
+      const productInfo = `${this.product.name} (${Object.entries(this.selectedSpecs).map(([name, value]) => `${name}: ${value}`).join(', ')})`;
+      const initialMessage = `您好，我需要咨询商品 ${productInfo} 的相关问题。`;
+      
+      this.conversationService.createProductConversation(this.product.id, initialMessage).subscribe(
+        (conversation) => {
+          // 使用router导航到聊天页面
+          this.router.navigate(['/user/chat', conversation.id]);
+        },
+        (error) => {
+          console.error('创建咨询会话失败:', error);
+          // 即使API调用失败，也尝试使用模拟会话ID导航到聊天页面
+          const mockConversationId = 'conv-' + Date.now();
+          this.router.navigate(['/user/chat', mockConversationId]);
+        }
+      );
     }
   }
 

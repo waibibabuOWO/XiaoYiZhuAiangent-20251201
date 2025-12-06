@@ -8,7 +8,7 @@ import { STORAGE_KEYS } from '../shared/constants';
   providedIn: 'root'
 })
 export class UtilsService {
-  private baseUrl = `${environment.apiUrl}`;
+  private baseUrl = `${environment.apiUrl}/api`; // 添加/api前缀
 
   constructor(private http: HttpClient) { }
 

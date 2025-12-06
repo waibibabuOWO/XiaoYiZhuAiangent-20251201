@@ -7,7 +7,7 @@ import { environment } from '../environments/environment';
   providedIn: 'root'
 })
 export class CampaignService {
-  private baseUrl = `${environment.apiUrl}/api/v1/campaigns`;
+  private baseUrl = `${environment.apiUrl}/api/campaigns`;
 
   constructor(private http: HttpClient) { }
 

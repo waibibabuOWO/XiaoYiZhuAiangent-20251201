@@ -1,9 +1,15 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { environment } from '../environments/environment';
 import { Order, OrderListRequest, OrderListResponse, OrderDetailResponse, OrderStatus } from '../models/order.model';
 import { STORAGE_KEYS } from '../shared/constants';
+
+// 扩展OrderDetailResponse接口，确保包含订单商品信息
+export interface ExtendedOrderDetailResponse extends OrderDetailResponse {
+  // 继承OrderDetailResponse中的items: OrderItem[]，无需重新定义
+}
 
 @Injectable({
   providedIn: 'root'
@@ -58,7 +64,13 @@ export class OrderService {
   getOrderDetail(orderId: string): Observable<OrderDetailResponse> {
     return this.http.get<OrderDetailResponse>(`${this.baseUrl}/${orderId}`, {
       headers: this.getAuthHeaders()
-    });
+    }).pipe(
+      catchError(error => {
+        console.error('获取订单详情失败:', error);
+        // 重新抛出错误，让上层服务处理
+        throw error;
+      })
+    );
   }
 
   /**

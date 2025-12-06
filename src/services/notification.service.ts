@@ -38,7 +38,7 @@ export class NotificationService implements OnInit {
   private http = inject(HttpClient);
   private webSocketService = inject(WebSocketService);
   private snackBar = inject(MatSnackBar);
-  private baseUrl = `${environment.apiUrl}/api/v1/notifications`;
+  private baseUrl = `${environment.apiUrl}/api/notifications`;
   
   // 本地通知管理
   private notifications: LocalNotification[] = [];
@@ -349,7 +349,7 @@ export class NotificationService implements OnInit {
       email_enabled: boolean;
       sms_enabled: boolean;
       push_enabled: boolean;
-    }>(`${environment.apiUrl}/api/v1/notification-settings`, {
+    }>(`${environment.apiUrl}/api/notification-settings`, {
       headers: this.getAuthHeaders()
     });
   }
@@ -366,7 +366,7 @@ export class NotificationService implements OnInit {
     push_enabled?: boolean;
   }): Observable<void> {
     return this.http.put<void>(
-      `${environment.apiUrl}/api/v1/notification-settings`,
+      `${environment.apiUrl}/api/notification-settings`,
       settings,
       { headers: this.getAuthHeaders() }
     );

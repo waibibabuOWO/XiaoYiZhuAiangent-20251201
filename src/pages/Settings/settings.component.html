@@ -216,6 +216,92 @@
         </div>
       </mat-tab>
 
+      <mat-tab label="AI配置">
+        <div class="settings-list">
+          <div class="ai-config-section">
+            <h3>AI模型设置</h3>
+            <div class="setting-item">
+              <div class="setting-info">
+                <h4>AI模型</h4>
+                <p class="setting-description">选择使用的AI模型</p>
+              </div>
+              <mat-form-field>
+                <mat-select [(value)]="aiConfig.model_name">
+                  <mat-option value="gpt-3.5-turbo">GPT-3.5 Turbo</mat-option>
+                  <mat-option value="gpt-4">GPT-4</mat-option>
+                  <mat-option value="coze-pro">Coze Pro</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+            
+            <div class="setting-item">
+              <div class="setting-info">
+                <h4>温度</h4>
+                <p class="setting-description">控制AI回复的创造性，值越高回复越多样</p>
+              </div>
+              <mat-form-field>
+                <input matInput type="number" min="0" max="1" step="0.1" [(ngModel)]="aiConfig.temperature">
+              </mat-form-field>
+            </div>
+            
+            <div class="setting-item">
+              <div class="setting-info">
+                <h4>最大令牌数</h4>
+                <p class="setting-description">控制AI回复的最大长度</p>
+              </div>
+              <mat-form-field>
+                <input matInput type="number" min="100" max="2000" step="100" [(ngModel)]="aiConfig.max_tokens">
+              </mat-form-field>
+            </div>
+          </div>
+          
+          <div class="ai-config-section">
+            <h3>AI人设设置</h3>
+            <div class="setting-item">
+              <div class="setting-info">
+                <h4>AI名称</h4>
+                <p class="setting-description">AI助手的名称</p>
+              </div>
+              <mat-form-field>
+                <input matInput type="text" [(ngModel)]="aiConfig.prompt_templates.name">
+              </mat-form-field>
+            </div>
+            
+            <div class="setting-item">
+              <div class="setting-info">
+                <h4>AI角色</h4>
+                <p class="setting-description">AI助手的角色定位</p>
+              </div>
+              <mat-form-field>
+                <textarea matInput rows="3" [(ngModel)]="aiConfig.prompt_templates.role"></textarea>
+              </mat-form-field>
+            </div>
+            
+            <div class="setting-item">
+              <div class="setting-info">
+                <h4>欢迎语</h4>
+                <p class="setting-description">AI助手的默认欢迎语</p>
+              </div>
+              <mat-form-field>
+                <textarea matInput rows="2" [(ngModel)]="aiConfig.prompt_templates.welcome"></textarea>
+              </mat-form-field>
+            </div>
+          </div>
+          
+          <div class="setting-item">
+            <div class="setting-info">
+              <h4>AI启用状态</h4>
+              <p class="setting-description">是否启用AI助手</p>
+            </div>
+            <mat-slide-toggle [(ngModel)]="aiConfig.is_active"></mat-slide-toggle>
+          </div>
+        </div>
+        
+        <div class="header-actions" style="margin-top: 24px; padding: 0 16px 16px;">
+          <button mat-raised-button color="primary" (click)="saveAIConfig()">保存AI配置</button>
+        </div>
+      </mat-tab>
+      
       <mat-tab label="关于">
         <mat-card class="about-card">
           <mat-card-header>

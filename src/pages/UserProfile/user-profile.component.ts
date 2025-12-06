@@ -47,7 +47,7 @@ export class UserProfileComponent implements OnInit {
     nickname: '',
     email: '',
     phone: '',
-    avatar: '/assets/avatars/default-avatar.png',
+    avatar: '/assets/avatars/default-avatar.svg',
     lastLogin: ''
   };
 
@@ -83,7 +83,7 @@ export class UserProfileComponent implements OnInit {
             nickname: userData.nickname || userData.username || '',
             email: userData.email || '',
             phone: userData.phone || '',
-            avatar: userData.avatar || userData.avatar_url || '/assets/avatars/default-avatar.png',
+            avatar: userData.avatar || userData.avatar_url || '/assets/avatars/default-avatar.svg',
             lastLogin: userData.last_login_at ? this.formatDate(userData.last_login_at) : ''
           };
         } else {
@@ -109,7 +109,7 @@ export class UserProfileComponent implements OnInit {
           nickname: parsedUser.nickname || parsedUser.username || '',
           email: parsedUser.email || '',
           phone: parsedUser.phone || '',
-          avatar: parsedUser.avatar || parsedUser.avatar_url || '/assets/avatars/default-avatar.png',
+          avatar: parsedUser.avatar || parsedUser.avatar_url || '/assets/avatars/default-avatar.svg',
           lastLogin: parsedUser.last_login_at ? this.formatDate(parsedUser.last_login_at) : ''
         };
       }
@@ -145,7 +145,7 @@ export class UserProfileComponent implements OnInit {
               nickname: userData.nickname || userData.username || '',
               email: userData.email || '',
               phone: userData.phone || '',
-              avatar: userData.avatar || userData.avatar_url || '/assets/avatars/default-avatar.png',
+              avatar: userData.avatar || userData.avatar_url || '/assets/avatars/default-avatar.svg',
               lastLogin: userData.last_login_at ? this.formatDate(userData.last_login_at) : ''
             };
             
@@ -181,7 +181,7 @@ export class UserProfileComponent implements OnInit {
           
           if (response && response.user) {
             // 更新用户信息
-            this.userProfile.avatar = response.user.avatar || response.user.avatar_url || '/assets/avatars/default-avatar.png';
+            this.userProfile.avatar = response.user.avatar || response.user.avatar_url || '/assets/avatars/default-avatar.svg';
             
             alert('头像已更新！');
           }

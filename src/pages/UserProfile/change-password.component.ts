@@ -22,7 +22,7 @@ class MyErrorStateMatcher implements ErrorStateMatcher {
 }
 
 @Component({
-  selector: 'app-change-password',
+  selector: 'app-user-change-password',
   standalone: true,
   imports: [
     CommonModule,
@@ -38,7 +38,7 @@ class MyErrorStateMatcher implements ErrorStateMatcher {
   templateUrl: './change-password.component.html',
   styleUrl: './change-password.component.scss'
 })
-export class ChangePasswordComponent implements OnInit {
+export class UserChangePasswordComponent implements OnInit {
   changePasswordForm!: FormGroup;
   isSubmitting = false;
   matcher = new MyErrorStateMatcher();
@@ -79,7 +79,7 @@ export class ChangePasswordComponent implements OnInit {
             horizontalPosition: 'center',
             verticalPosition: 'top'
           });
-          this.router.navigate(['/user-dashboard/profile']);
+          this.router.navigate(['/user/profile']);
         },
         error: (error) => {
           this.snackBar.open(error.message || '密码修改失败', '关闭', {
@@ -94,6 +94,6 @@ export class ChangePasswordComponent implements OnInit {
   }
 
   onCancel() {
-    this.router.navigate(['/user-dashboard/profile']);
+    this.router.navigate(['/user/profile']);
   }
 }

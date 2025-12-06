@@ -1,12 +1,14 @@
 import { Injectable, inject, OnInit } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Observable, Subject, BehaviorSubject, of } from 'rxjs';
-import { tap, catchError } from 'rxjs/operators';
+import { Observable, BehaviorSubject, Subject, of, finalize, concatMap, throwError } from 'rxjs';
+import { catchError, tap, map } from 'rxjs/operators';
 import { environment } from '../environments/environment';
 import { STORAGE_KEYS } from '../shared/constants';
 import { Conversation, ConversationListResponse, CreateConversationRequest } from '../models/conversation.model';
 import { WebSocketService } from './websocket.service';
 import { AuthService } from './auth.service';
+import { OrderService } from './order.service';
+import { OrderDetailResponse } from '../models/order.model';
 
 @Injectable({
   providedIn: 'root'
@@ -15,8 +17,10 @@ export class ConversationService implements OnInit {
   private http = inject(HttpClient);
   private webSocketService = inject(WebSocketService);
   private authService = inject(AuthService);
-  
-  private baseUrl = environment.apiUrl || 'https://api.example.com'; // 使用环境变量或默认值
+  private orderService = inject(OrderService);
+
+  // API基础URL，需要添加/api前缀
+  private baseUrl = `${environment.apiUrl}/api` || 'https://api.example.com/api'; // 使用环境变量或默认值，确保包含/api前缀
   
   // 状态管理
   private conversationsSubject = new BehaviorSubject<Conversation[]>([]);
@@ -114,9 +118,9 @@ export class ConversationService implements OnInit {
     this.conversationLoadingSubject.next(true);
     
     return this.http.get<ConversationListResponse>(
-      `${this.baseUrl}/conversations${queryString}`,
-      { headers: this.getAuthHeaders() }
-    ).pipe(
+        `${this.baseUrl}/conversations${queryString}`,
+        { headers: this.getAuthHeaders() }
+      ).pipe(
       tap(response => {
         // 更新本地会话列表
         if (response && response.conversations) {
@@ -188,11 +192,16 @@ export class ConversationService implements OnInit {
    * @param initialMessage 初始消息（可选）
    */
   createProductConversation(productId: string, initialMessage?: string): Observable<Conversation> {
-    return this.http.post<Conversation>(
-      `${this.baseUrl}/conversations/product`,
-      { product_id: productId, initial_message: initialMessage },
-      { headers: this.getAuthHeaders() }
-    );
+     return this.http.post<Conversation>(
+       `${this.baseUrl}/conversations/product`,
+       { product_id: productId, initial_message: initialMessage },
+       { headers: this.getAuthHeaders() }
+     ).pipe(
+        catchError(error => {
+          console.error('创建产品咨询会话失败:', error);
+          return throwError(() => error);
+        })
+      );
   }
   
   /**
@@ -201,10 +210,67 @@ export class ConversationService implements OnInit {
    * @param initialMessage 初始消息（可选）
    */
   createOrderConversation(orderId: string, initialMessage?: string): Observable<Conversation> {
-    return this.http.post<Conversation>(
-      `${this.baseUrl}/conversations/order`,
-      { order_id: orderId, initial_message: initialMessage },
-      { headers: this.getAuthHeaders() }
+    // 先获取订单详情
+    return this.orderService.getOrderDetail(orderId).pipe(
+      // 根据订单详情构建初始消息（如果用户没有提供）
+      map((orderDetail: OrderDetailResponse) => {
+        // 如果用户已经提供了初始消息，就直接使用
+        if (initialMessage) {
+          return { orderDetail, combinedMessage: initialMessage };
+        }
+        
+        // 否则根据订单详情构建默认初始消息
+        const orderInfo = `订单编号: ${orderDetail.platform_order_id}\n创建时间: ${new Date(orderDetail.created_at).toLocaleString()}\n订单状态: ${orderDetail.status}\n总金额: ${orderDetail.total_amount}元`;
+        
+        // 构建产品信息
+        let productInfo = "\n\n订单产品:\n";
+        orderDetail.items.forEach((item, index) => {
+          productInfo += `${index + 1}. ${item.product_name} - ${item.unit_price}元 x ${item.quantity}个\n`;
+        });
+        
+        // 构建默认初始消息
+        const defaultMessage = `${orderInfo}${productInfo}\n\n我想咨询关于这个订单的问题，请帮助我。`;
+        
+        return { orderDetail, combinedMessage: defaultMessage };
+      }),
+      // 创建会话
+      concatMap(({ orderDetail, combinedMessage }) => {
+        // 调试：检查认证令牌
+        const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+        console.log('createOrderConversation - Token:', token);
+        console.log('createOrderConversation - Request URL:', `${this.baseUrl}/conversations/order`);
+        console.log('createOrderConversation - Request Body:', { 
+          order_id: orderId, 
+          initial_message: combinedMessage,
+          product_ids: orderDetail.items.map(item => item.product_id)
+        });
+        
+        return this.http.post<Conversation>(
+          `${this.baseUrl}/conversations/order`,
+          // Note: No need to change, already correct
+          { 
+            order_id: orderId, 
+            initial_message: combinedMessage,
+            product_ids: orderDetail.items.map(item => item.product_id)
+          },
+          { headers: this.getAuthHeaders() }
+        );
+      }),
+      catchError(error => {
+        console.error('创建订单咨询会话失败:', error);
+        console.error('错误详情:', error.error);
+        console.error('错误状态码:', error.status);
+        console.error('错误消息:', error.message);
+        
+        // 如果是401错误，检查认证状态
+        if (error.status === 401) {
+          const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+          console.error('401错误 - 认证令牌:', token);
+          console.error('401错误 - 认证状态:', this.authService.isAuthenticated());
+        }
+        
+        throw error;
+      })
     );
   }
   
@@ -641,7 +707,7 @@ export class ConversationService implements OnInit {
       })
     );
   }
-  // 添加缺失的getConversationMessages方法
+  // 获取会话消息
   getConversationMessages(conversationId: string): Observable<any> {
     return this.http.get(`${this.baseUrl}/conversations/${conversationId}/messages`, {
       headers: this.getAuthHeaders()
@@ -654,15 +720,8 @@ export class ConversationService implements OnInit {
       }),
       catchError(error => {
         console.error('获取会话消息失败:', error);
-        // 返回一个包含默认消息的Observable，避免UI崩溃
-        return of([
-          {
-            id: 'default-message-1',
-            content: '您好，有什么可以帮助您的吗？',
-            sender: 'agent',
-            timestamp: new Date().toISOString()
-          }
-        ]);
+        // 与其他方法保持一致的错误处理逻辑
+        throw error;
       })
     );
   }
