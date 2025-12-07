@@ -3,10 +3,10 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { environment } from '../environments/environment';
-import { STORAGE_KEYS } from '../shared/constants';
 import { Message, MessageListResponse } from '../models/message.model';
 import { Conversation, ConversationListResponse } from '../models/conversation.model';
 import { WebSocketService } from './websocket.service';
+import { AuthService } from './auth.service';
 
 // 接口定义
 export interface MessageSendRequest {
@@ -127,17 +127,15 @@ export class MessageService {
 
   constructor(
     private http: HttpClient,
-    private websocketService: WebSocketService
+    private websocketService: WebSocketService,
+    private authService: AuthService
   ) { }
   
   /**
    * 获取认证头信息
    */
   private getAuthHeaders(): HttpHeaders {
-    const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
-    return new HttpHeaders({
-      'Authorization': `Bearer ${token}`
-    });
+    return this.authService.getAuthHeaders();
   }
 
   /**

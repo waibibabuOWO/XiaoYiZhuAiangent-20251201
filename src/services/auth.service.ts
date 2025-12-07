@@ -66,7 +66,7 @@ export class AuthService implements OnInit {
   /**
    * 获取认证头信息
    */
-  private getAuthHeaders(): HttpHeaders {
+  public getAuthHeaders(): HttpHeaders {
     let headers = new HttpHeaders();
     const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
     if (token) {

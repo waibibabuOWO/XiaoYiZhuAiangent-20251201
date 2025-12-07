@@ -115,6 +115,15 @@ export class UserService {
       params: params || {}
     });
   }
+
+  /**
+   * 根据用户ID获取用户信息
+   * @param id 用户ID
+   * @returns 用户信息
+   */
+  getUserById(id: string): Observable<{ user: User }> {
+    return this.http.get<{ user: User }>(`${this.baseUrl}/${id}`);
+  }
 }
 
 // 扩展模型

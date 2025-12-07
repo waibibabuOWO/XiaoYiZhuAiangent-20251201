@@ -4,7 +4,7 @@ import { Observable, BehaviorSubject, Subject, of, finalize, concatMap, throwErr
 import { catchError, tap, map } from 'rxjs/operators';
 import { environment } from '../environments/environment';
 import { STORAGE_KEYS } from '../shared/constants';
-import { Conversation, ConversationListResponse, CreateConversationRequest } from '../models/conversation.model';
+import { Conversation, ConversationListResponse, CreateConversationRequest, CreateConversationWithHistoryRequest } from '../models/conversation.model';
 import { WebSocketService } from './websocket.service';
 import { AuthService } from './auth.service';
 import { OrderService } from './order.service';
@@ -43,11 +43,7 @@ export class ConversationService implements OnInit {
   
   // 获取带有认证头的请求配置
   private getAuthHeaders(): HttpHeaders {
-    const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN || 'auth_token');
-    return new HttpHeaders({
-      'Content-Type': 'application/json',
-      'Authorization': token ? `Bearer ${token}` : ''
-    });
+    return this.authService.getAuthHeaders();
   }
   
   /**
@@ -170,6 +166,29 @@ export class ConversationService implements OnInit {
   createConversation(request: CreateConversationRequest): Observable<Conversation> {
     return this.http.post<Conversation>(
       `${this.baseUrl}/conversations`,
+      request,
+      { headers: this.getAuthHeaders() }
+    ).pipe(
+      tap(conversation => {
+        // 添加到会话列表
+        if (conversation) {
+          const currentConversations = this.conversationsSubject.value;
+          this.conversationsSubject.next([conversation, ...currentConversations]);
+          
+          // 加入会话房间
+          this.joinConversation(conversation.id);
+        }
+      })
+    );
+  }
+
+  /**
+   * 创建带历史记录的对话（商家功能）
+   * @param request 创建带历史记录的会话请求
+   */
+  createConversationWithHistory(request: CreateConversationWithHistoryRequest): Observable<Conversation> {
+    return this.http.post<Conversation>(
+      `${this.baseUrl}/conversations/with-history`,
       request,
       { headers: this.getAuthHeaders() }
     ).pipe(

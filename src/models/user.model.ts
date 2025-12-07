@@ -11,9 +11,13 @@ export interface User {
   department_name?: string;
   position?: string;
   skills?: string[];
+  languages?: string[];
+  working_hours?: string;
   created_at: string;
   updated_at: string;
   last_login_at?: string;
+  login_device?: string;
+  last_password_change?: string;
   online_status?: OnlineStatus;
   // 兼容现有字段
   name?: string;
@@ -164,6 +168,8 @@ export interface UpdateUserProfileRequest {
   department_id?: string;
   position?: string;
   skills?: string[];
+  languages?: string[];
+  working_hours?: string;
 }
 
 export interface UserListResponse {

@@ -42,6 +42,11 @@ interface CreateUserForm {
   role: string;
 }
 
+interface CreateUserByIdForm {
+  user_id: string;
+  role: string;
+}
+
 interface AIPromptTemplates {
   name?: string;
   role?: string;
@@ -90,11 +95,16 @@ export class SettingsComponent implements OnInit {
   users: User[] = [];
   isLoading = false;
   showAddUserDialog = false;
+  showAddUserByIdDialog = false;
   createUserForm: CreateUserForm = {
     email: '',
     username: '',
     password: '',
     name: '',
+    role: 'user'
+  };
+  createUserByIdForm: CreateUserByIdForm = {
+    user_id: '',
     role: 'user'
   };
   
@@ -177,6 +187,23 @@ export class SettingsComponent implements OnInit {
       }
     });
   }
+  
+  // 通过用户ID添加用户
+  addUserById(): void {
+    this.http.post<any>(`${environment.apiUrl}/api/users/by-id`, this.createUserByIdForm, {
+      headers: this.getAuthHeaders()
+    }).subscribe({
+      next: (response) => {
+        this.getUsers();
+        this.closeAddUserByIdDialog();
+        alert(`用户创建成功！\n用户ID: ${response.user.id}\n默认密码: ${response.user.default_password}`);
+      },
+      error: (error) => {
+        console.error('通过ID添加用户失败:', error);
+        alert('添加用户失败: ' + (error.error?.message || error.message));
+      }
+    });
+  }
 
   // 删除用户
   deleteUser(userId: string): void {
@@ -212,6 +239,20 @@ export class SettingsComponent implements OnInit {
   // 关闭添加用户对话框
   closeAddUserDialog(): void {
     this.showAddUserDialog = false;
+  }
+  
+  // 打开通过ID添加用户对话框
+  openAddUserByIdDialog(): void {
+    this.showAddUserByIdDialog = true;
+    this.createUserByIdForm = {
+      user_id: '',
+      role: 'user'
+    };
+  }
+  
+  // 关闭通过ID添加用户对话框
+  closeAddUserByIdDialog(): void {
+    this.showAddUserByIdDialog = false;
   }
 
   // 系统设置选项

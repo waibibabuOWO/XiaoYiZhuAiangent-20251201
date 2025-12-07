@@ -61,6 +61,28 @@ export interface CreateConversationRequest {
   metadata?: Record<string, any>;
 }
 
+// 创建带历史记录的对话请求接口
+export interface CreateConversationWithHistoryRequest {
+  user_id: string;
+  user_name: string;
+  related?: {
+    product_id?: string;
+    order_id?: string;
+    store_id?: string;
+  };
+  messages?: Array<{
+    content: string;
+    sender_type: string;
+    sender_id: string;
+    sender_name: string;
+    content_type: string;
+    status?: string;
+    created_at?: string;
+    attachments?: Array<any>;
+    metadata?: Record<string, any>;
+  }>;
+}
+
 export interface ConversationFilter {
   status?: 'active' | 'closed' | 'archived';
   user_id?: string;

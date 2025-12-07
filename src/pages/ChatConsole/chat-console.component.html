@@ -26,7 +26,7 @@
         [class.selected]="conversation.id === selectedConversation?.id"
         (click)="selectConversation(conversation)"
       >
-        <div class="avatar">{{ conversation.user_name?.charAt(0) || 'C' }}</div>
+        <div class="avatar">{{ conversation.user_name ? conversation.user_name.charAt(0) : 'C' }}</div>
         <div class="conversation-details">
           <div class="conversation-header">
             <span class="customer-name">{{ conversation.user_name || '客户' }}</span>
@@ -104,9 +104,42 @@
           </mat-form-field>
           
           <mat-form-field appearance="fill" style="width: 100%; margin-bottom: 20px;">
-            <mat-label>初始消息</mat-label>
-            <textarea matInput [(ngModel)]="newConversationForm.initialMessage" name="initialMessage" rows="4"></textarea>
+            <mat-label>客户ID (通过ID快速添加用户)</mat-label>
+            <input matInput [(ngModel)]="newConversationForm.userId" name="userId" (blur)="getCustomerInfoByUserId()" (keyup.enter)="getCustomerInfoByUserId()">
+            <mat-icon matSuffix color="primary" (click)="getCustomerInfoByUserId()" style="cursor: pointer;" title="通过ID获取用户信息">search</mat-icon>
           </mat-form-field>
+          
+          <h3>历史对话记录</h3>
+          <div class="history-messages">
+            <div *ngFor="let message of newConversationForm.historyMessages; let i = index" class="history-message-item">
+              <mat-form-field appearance="fill" style="width: 100%; margin-bottom: 10px;">
+                <mat-label>发送者类型</mat-label>
+                <mat-select [(ngModel)]="message.sender_type" name="senderType_{{i}}">
+                  <mat-option value="customer">用户</mat-option>
+                  <mat-option value="ai">智能体</mat-option>
+                  <mat-option value="service">客服</mat-option>
+                </mat-select>
+              </mat-form-field>
+              
+              <mat-form-field appearance="fill" style="width: 100%; margin-bottom: 10px;">
+                <mat-label>消息内容</mat-label>
+                <textarea matInput [(ngModel)]="message.content" name="content_{{i}}" rows="3"></textarea>
+              </mat-form-field>
+              
+              <mat-form-field appearance="fill" style="width: 100%; margin-bottom: 20px;">
+                <mat-label>消息时间 (可选)</mat-label>
+                <input matInput type="datetime-local" [(ngModel)]="message.created_at" name="createdAt_{{i}}">
+              </mat-form-field>
+              
+              <button mat-icon-button color="warn" (click)="removeHistoryMessage(i)" style="float: right;">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+            
+            <button mat-button color="accent" (click)="addHistoryMessage()">
+              <mat-icon>add</mat-icon> 添加历史消息
+            </button>
+          </div>
         </form>
       </div>
       <div class="dialog-actions">

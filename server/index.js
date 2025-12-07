@@ -722,6 +722,61 @@ app.post(`${apiPrefix}/users`, verifyToken, async (req, res) => {
   }
 });
 
+// 通过用户ID直接添加用户
+app.post(`${apiPrefix}/users/by-id`, verifyToken, async (req, res) => {
+  try {
+    // 只有管理员可以访问
+    const currentUser = await User.findById(req.user.id);
+    if (!currentUser || currentUser.role !== 'admin') {
+      return res.status(403).json({ message: '无权限访问' });
+    }
+    
+    const { user_id, role = 'user' } = req.body;
+    
+    if (!user_id) {
+      return res.status(400).json({ message: '用户ID不能为空' });
+    }
+    
+    // 检查用户是否已存在
+    const existingUser = await User.findById(user_id);
+    if (existingUser) {
+      return res.status(400).json({ message: '用户ID已存在' });
+    }
+    
+    // 生成默认值
+    const defaultPassword = '123456'; // 默认密码
+    const username = `user_${user_id.substring(0, 8)}`;
+    const email = `user_${user_id.substring(0, 8)}@example.com`;
+    const name = `用户_${user_id.substring(0, 8)}`;
+    
+    // 密码加密
+    const password_hash = await bcrypt.hash(defaultPassword, 10);
+    
+    // 创建用户
+    const user = await User.create({
+      _id: user_id, // 使用提供的用户ID
+      email,
+      password_hash,
+      username,
+      name,
+      role,
+      status: 'active'
+    });
+    
+    res.json({ 
+      message: '用户创建成功',
+      user: { 
+        ...user.toObject(), 
+        password_hash: undefined,
+        default_password: defaultPassword // 返回默认密码给管理员
+      } 
+    });
+  } catch (error) {
+    console.error('通过用户ID创建用户失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
 // 删除用户
 app.delete(`${apiPrefix}/users/:id`, verifyToken, async (req, res) => {
   try {
@@ -916,6 +971,74 @@ app.post(`${apiPrefix}/conversations`, verifyToken, async (req, res) => {
     res.status(201).json(conversation);
   } catch (error) {
     console.error('创建咨询会话失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 商家添加用户和智能体对话记录的API端点
+app.post(`${apiPrefix}/conversations/with-history`, verifyToken, async (req, res) => {
+  try {
+    const { user_id, user_name, related, messages } = req.body;
+    
+    if (!user_id || !user_name) {
+      return res.status(400).json({ message: '用户ID和用户名是必填项' });
+    }
+    
+    // 创建新对话
+    const conversation = await Conversation.create({
+      shop_id: req.user.shop_id,
+      customer_user_id: user_id,
+      customer_name: user_name,
+      user_id: user_id, // 兼容前端字段名
+      user_name: user_name, // 兼容前端字段名
+      related: related || {},
+      status: 'active',
+      created_at: new Date(),
+      updated_at: new Date()
+    });
+    
+    // 如果有历史消息，批量创建消息记录
+    if (messages && Array.isArray(messages)) {
+      // 验证每条消息的必填字段
+      const validMessages = messages.filter(msg => 
+        msg.content && msg.sender_type && msg.sender_id && msg.sender_name && msg.content_type
+      );
+      
+      // 为每条消息添加conversation_id和默认字段
+      const formattedMessages = validMessages.map(msg => ({
+        conversation_id: conversation._id,
+        content: msg.content,
+        sender_type: msg.sender_type,
+        sender_id: msg.sender_id,
+        sender_name: msg.sender_name,
+        content_type: msg.content_type,
+        message_direction: msg.sender_type === 'customer' ? 'outgoing' : 'incoming',
+        status: msg.status || 'sent',
+        created_at: msg.created_at ? new Date(msg.created_at) : new Date(),
+        updated_at: new Date(),
+        attachments: msg.attachments || [],
+        metadata: msg.metadata || {}
+      }));
+      
+      // 批量创建消息
+      if (formattedMessages.length > 0) {
+        await Message.insertMany(formattedMessages);
+        
+        // 更新会话的最后一条消息
+        const lastMessage = formattedMessages.sort((a, b) => b.created_at - a.created_at)[0];
+        await Conversation.findByIdAndUpdate(conversation._id, {
+          last_message: lastMessage.content,
+          last_message_at: lastMessage.created_at,
+          updated_at: new Date()
+        });
+      }
+    }
+    
+    // 返回包含完整信息的对话
+    const fullConversation = await Conversation.findById(conversation._id);
+    res.status(201).json(fullConversation);
+  } catch (error) {
+    console.error('创建带历史记录的对话失败:', error.message);
     res.status(500).json({ message: '服务器错误', error: error.message });
   }
 });

@@ -11,24 +11,15 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { ConversationService } from '../../services/conversation.service';
+import { MessageService } from '../../services/message.service';
+import { NotificationService } from '../../services/notification.service';
+import { UserService } from '../../services/user.service';
 import { MessageInputComponent } from '../../components/chat/message-input.component';
 import { MessageItemComponent } from '../../components/chat/message-item.component';
-import { Conversation } from '../../models/conversation.model';
-
-interface Message {
-  id: string;
-  conversation_id: string;
-  sender_type: 'customer' | 'ai' | 'service';
-  sender_id?: string;
-  content: string;
-  message_type: 'text' | 'image' | 'file' | 'system';
-  metadata?: any;
-  intent_detected?: string;
-  is_handoff_trigger?: boolean;
-  created_at: string;
-  read_at?: string;
-}
+import { Conversation, CreateConversationWithHistoryRequest } from '../../models/conversation.model';
+import { Message } from '../../models/message.model';
 
 // Using imported Conversation model from models/conversation.model
 
@@ -48,6 +39,7 @@ interface Message {
     MatBadgeModule,
     MatChipsModule,
     MatFormFieldModule,
+    MatSelectModule,
     MessageInputComponent,
     MessageItemComponent
   ],
@@ -81,12 +73,23 @@ export class ChatConsoleComponent implements OnInit {
   newConversationForm = {
     customerName: '',
     customerEmail: '',
-    initialMessage: ''
+    userId: '',
+    historyMessages: [] as Array<{
+      content: string;
+      sender_type: 'customer' | 'ai' | 'service';
+      sender_id: string;
+      sender_name: string;
+      content_type: 'text' | 'image' | 'file' | 'system';
+      created_at?: string;
+    }>
   };
 
   constructor(
-    private conversationService: ConversationService
-  ) {}
+    private conversationService: ConversationService,
+    private messageService: MessageService,
+    private notificationService: NotificationService,
+    private userService: UserService
+  ) { }
 
   ngOnInit(): void {
     // 初始化时加载对话列表
@@ -105,8 +108,11 @@ export class ChatConsoleComponent implements OnInit {
       },
       error: (error) => {
         console.error('加载对话列表失败:', error);
-        // 可以在这里添加用户友好的错误提示
-        alert('加载对话列表失败: ' + (error.error?.message || error.message));
+        // 使用NotificationService显示错误提示
+        this.notificationService.showError(
+          '加载失败',
+          '加载对话列表失败: ' + (error.error?.message || error.message)
+        );
       }
     });
   }
@@ -116,10 +122,46 @@ export class ChatConsoleComponent implements OnInit {
     this.showAddConversationDialog = true;
     // 重置表单
     this.newConversationForm = {
-      customerName: '',
-      customerEmail: '',
-      initialMessage: ''
-    };
+        customerName: '',
+        customerEmail: '',
+        userId: '',
+        historyMessages: [
+          {
+            content: '',
+            sender_type: 'customer',
+            sender_id: '',
+            sender_name: '',
+            content_type: 'text'
+          }
+        ]
+      };
+  }
+
+  // 根据用户ID获取用户信息并填充表单
+  getCustomerInfoByUserId() {
+    if (!this.newConversationForm.userId.trim()) {
+      return;
+    }
+
+    this.userService.getUserById(this.newConversationForm.userId).subscribe({
+      next: (response) => {
+        if (response && response.user) {
+          const userData = response.user;
+          // 填充用户信息到表单
+          this.newConversationForm.customerName = userData.name || userData.nickname || userData.username || '';
+          this.newConversationForm.customerEmail = userData.email || '';
+          // 更新历史消息中的发送者信息
+          this.newConversationForm.historyMessages.forEach(msg => {
+            msg.sender_id = userData.id;
+            msg.sender_name = this.newConversationForm.customerName;
+          });
+        }
+      },
+      error: (error) => {
+        console.error('获取用户信息失败:', error);
+        // 可以选择不显示错误，或者显示一个轻量级的提示
+      }
+    });
   }
 
   // 关闭添加新对话对话框
@@ -127,31 +169,75 @@ export class ChatConsoleComponent implements OnInit {
     this.showAddConversationDialog = false;
   }
 
+  // 添加历史消息
+  addHistoryMessage() {
+    this.newConversationForm.historyMessages.push({
+      content: '',
+      sender_type: 'customer',
+      sender_id: this.newConversationForm.userId,
+      sender_name: this.newConversationForm.customerName,
+      content_type: 'text'
+    });
+  }
+
+  // 删除历史消息
+  removeHistoryMessage(index: number) {
+    this.newConversationForm.historyMessages.splice(index, 1);
+  }
+
   // 添加新对话
-  addNewConversation() {
-    // 转换表单数据为CreateConversationRequest格式
-    const conversationData = {
+  addNewConversation(): void {
+    if (!this.newConversationForm.customerName || !this.newConversationForm.userId) {
+      return;
+    }
+
+    // 准备历史消息数据
+    const historyMessages = this.newConversationForm.historyMessages
+      .filter(msg => msg.content.trim())
+      .map(msg => ({
+        content: msg.content,
+        sender_type: msg.sender_type,
+        sender_id: msg.sender_id || this.newConversationForm.userId,
+        sender_name: msg.sender_name || this.newConversationForm.customerName,
+        content_type: msg.content_type,
+        created_at: msg.created_at ? new Date(msg.created_at).toISOString() : undefined
+      }));
+
+    // 创建带历史记录的对话请求
+    const request: CreateConversationWithHistoryRequest = {
+      user_id: this.newConversationForm.userId,
       user_name: this.newConversationForm.customerName,
-      initial_message: this.newConversationForm.initialMessage,
-      customer_info: {
-        name: this.newConversationForm.customerName,
-        email: this.newConversationForm.customerEmail
-      }
+      messages: historyMessages
     };
-    
-    // 调用服务创建新对话
-    this.conversationService.createConversation(conversationData).subscribe({
+
+    this.conversationService.createConversationWithHistory(request).subscribe({
       next: (conversation) => {
-        // 将新对话添加到列表开头
+        // 添加到对话列表
         this.conversations.unshift(conversation);
-        // 选中新创建的对话
+        // 选择新创建的对话
         this.selectConversation(conversation);
         // 关闭对话框
         this.closeAddConversationDialog();
+        // 重置表单
+        this.newConversationForm = {
+          customerName: '',
+          customerEmail: '',
+          userId: '',
+          historyMessages: []
+        };
+        // 使用NotificationService显示成功提示
+        this.notificationService.showSuccess(
+          '创建成功',
+          '新对话已创建'
+        );
       },
       error: (error) => {
-        console.error('创建新对话失败:', error);
-        alert('创建新对话失败: ' + (error.error?.message || error.message));
+        console.error('创建对话失败:', error);
+        // 使用NotificationService显示错误提示
+        this.notificationService.showError(
+          '创建失败',
+          '创建对话失败: ' + (error.error?.message || error.message)
+        );
       }
     });
   }
@@ -224,18 +310,49 @@ export class ChatConsoleComponent implements OnInit {
   handleSendMessage(messageText: string) {
     if (!this.selectedConversation || !messageText.trim()) return;
 
-    const newMessage: Message = {
+    // 创建临时消息
+    const newMessage = {
       id: `temp-${Date.now()}`,
       conversation_id: this.selectedConversation.id,
-      sender_type: 'service',
+      sender_type: 'service' as any,
+      sender_id: '',
+      sender_name: '客服',
       content: messageText,
-      message_type: 'text',
+      content_type: 'text' as any,
+      message_type: 'text' as any,
+      message_direction: 'outgoing' as any,
+      status: 'sending' as any,
       created_at: new Date().toISOString()
     };
 
     // 立即显示消息
     this.messages.push(newMessage);
     this.scrollToBottom();
+
+    // 调用服务发送消息到后端
+    this.messageService.sendMessage({
+      conversation_id: this.selectedConversation.id,
+      content: messageText,
+      content_type: 'text'
+    }).subscribe(
+      response => {
+        console.log('消息发送成功:', response);
+        // 可以更新临时消息为真实消息
+        const index = this.messages.findIndex(msg => msg.id === newMessage.id);
+        if (index !== -1) {
+          this.messages[index] = response;
+        }
+      },
+      error => {
+        console.error('消息发送失败:', error);
+        // 可以在这里添加消息发送失败的处理逻辑
+        const index = this.messages.findIndex(msg => msg.id === newMessage.id);
+        if (index !== -1) {
+          // 更新消息状态为发送失败
+          this.messages[index] = { ...this.messages[index], status: 'failed' as any };
+        }
+      }
+    );
   }
 
   transferToHuman() {

@@ -23,15 +23,12 @@ interface UserProfile {
   position: string;
   department: string;
   joinDate: Date;
-  skills: string[];
   workingHours: string;
   languages: string[];
   status: 'online' | 'offline' | 'busy' | 'away';
-}
-
-interface SkillOption {
-  value: string;
-  label: string;
+  lastLogin?: string;
+  loginDevice?: string;
+  lastPasswordChange?: string;
 }
 
 interface LanguageOption {
@@ -69,21 +66,10 @@ export class ProfileComponent implements OnInit {
     position: '销售顾问',
     department: '销售部',
     joinDate: new Date('2022-01-15'),
-    skills: ['产品咨询', '客户关系'],
     workingHours: '09:00 - 18:00',
     languages: ['zh-CN'],
     status: 'online'
   };
-
-  // 技能选项
-  skillOptions: SkillOption[] = [
-    { value: 'product_consulting', label: '产品咨询' },
-    { value: 'customer_relationship', label: '客户关系' },
-    { value: 'negotiation', label: '谈判技巧' },
-    { value: 'after_sales', label: '售后支持' },
-    { value: 'data_analysis', label: '数据分析' },
-    { value: 'solution_design', label: '解决方案设计' }
-  ];
 
   // 语言选项
   languageOptions: LanguageOption[] = [
@@ -113,7 +99,6 @@ export class ProfileComponent implements OnInit {
     department: '',
     position: '',
     languages: [],
-    skills: [],
     joinDate: new Date(),
     workingHours: '',
     status: 'offline'
@@ -133,6 +118,19 @@ export class ProfileComponent implements OnInit {
       (response) => {
         if (response && response.user) {
           const userData = response.user;
+          // 格式化日期
+          const formatDate = (dateString: string | undefined) => {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            return date.toLocaleString('zh-CN', { 
+              year: 'numeric', 
+              month: '2-digit', 
+              day: '2-digit',
+              hour: '2-digit',
+              minute: '2-digit'
+            });
+          };
+          
           // 更新用户信息
           this.userProfile = {
             id: userData.id || '',
@@ -143,10 +141,12 @@ export class ProfileComponent implements OnInit {
             position: userData.position || '',
             department: userData.department_id || '',
             joinDate: userData.created_at ? new Date(userData.created_at) : new Date(),
-            skills: userData.skills || [],
-            workingHours: '09:00 - 18:00', // 这可能需要从后端获取
-            languages: [], // 暂时设为空数组，因为User接口中没有这个属性
-            status: userData.status === 'active' ? 'online' : 'offline'
+            workingHours: userData.working_hours || '09:00 - 18:00',
+            languages: userData.languages || [],
+            status: userData.status === 'active' ? 'online' : 'offline',
+            lastLogin: formatDate(userData.last_login_at),
+            loginDevice: userData.login_device || '',
+            lastPasswordChange: userData.last_password_change ? formatDate(userData.last_password_change) : ''
           };
         }
       },
@@ -156,6 +156,19 @@ export class ProfileComponent implements OnInit {
         const storedUser = localStorage.getItem('user_info');
         if (storedUser) {
           const parsedUser = JSON.parse(storedUser);
+          // 格式化日期
+          const formatDate = (dateString: string | undefined) => {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            return date.toLocaleString('zh-CN', { 
+              year: 'numeric', 
+              month: '2-digit', 
+              day: '2-digit',
+              hour: '2-digit',
+              minute: '2-digit'
+            });
+          };
+          
           this.userProfile = {
             id: parsedUser.id || '',
             name: parsedUser.name || parsedUser.nickname || parsedUser.username || '',
@@ -165,10 +178,12 @@ export class ProfileComponent implements OnInit {
             position: parsedUser.position || '',
             department: parsedUser.department_id || '',
             joinDate: parsedUser.created_at ? new Date(parsedUser.created_at) : new Date(),
-            skills: parsedUser.skills || [],
-            workingHours: '09:00 - 18:00',
-            languages: [], // 暂时设为空数组，因为User接口中没有这个属性
-            status: parsedUser.status === 'active' ? 'online' : 'offline'
+            workingHours: parsedUser.working_hours || '09:00 - 18:00',
+            languages: parsedUser.languages || [],
+            status: parsedUser.status === 'active' ? 'online' : 'offline',
+            lastLogin: formatDate(parsedUser.last_login_at),
+            loginDevice: parsedUser.login_device || '',
+            lastPasswordChange: parsedUser.last_password_change ? formatDate(parsedUser.last_password_change) : ''
           };
         }
       }
@@ -195,26 +210,26 @@ export class ProfileComponent implements OnInit {
         phone: this.userProfile.phone,
         position: this.userProfile.position,
         department_id: this.userProfile.department, // 可能需要调整字段名
-        skills: this.userProfile.skills
+        languages: this.userProfile.languages,
+        working_hours: this.userProfile.workingHours
       }).subscribe(
         (response) => {
           if (response && response.user) {
             const userData = response.user;
             // 更新用户信息
             this.userProfile = {
-              id: userData.id || '',
-              name: userData.name || userData.nickname || userData.username || '',
-              email: userData.email || '',
-              phone: userData.phone || '',
-              avatar: userData.avatar || userData.avatar_url || '/assets/avatars/default-avatar.svg',
-              position: userData.position || '',
-              department: userData.department_id || '',
-              joinDate: userData.created_at ? new Date(userData.created_at) : new Date(),
-              skills: userData.skills || [],
-              workingHours: '09:00 - 18:00',
-              languages: [], // 暂时设为空数组，因为User接口中没有这个属性
-              status: userData.status === 'active' ? 'online' : 'offline'
-            };
+            id: userData.id || '',
+            name: userData.name || userData.nickname || userData.username || '',
+            email: userData.email || '',
+            phone: userData.phone || '',
+            avatar: userData.avatar || userData.avatar_url || '/assets/avatars/default-avatar.svg',
+            position: userData.position || '',
+            department: userData.department_id || '',
+            joinDate: userData.created_at ? new Date(userData.created_at) : new Date(),
+            workingHours: userData.working_hours || '09:00 - 18:00',
+            languages: userData.languages || [],
+            status: userData.status === 'active' ? 'online' : 'offline'
+          };
             this.isEditing = false;
             alert('个人资料已更新！');
           }
@@ -230,11 +245,47 @@ export class ProfileComponent implements OnInit {
   onAvatarChange(event: Event) {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files[0]) {
-      // 在实际项目中，这里应该上传文件到服务器
-      console.log('头像文件选择:', input.files[0]);
-      // 模拟更新头像
-      // 实际项目中应该使用FileReader读取图片预览
-      alert('头像更新功能将在实际项目中实现');
+      const file = input.files[0];
+      // 检查文件类型
+      if (!file.type.startsWith('image/')) {
+        alert('请选择图片文件');
+        return;
+      }
+      
+      // 检查文件大小（限制为5MB）
+      const maxSize = 5 * 1024 * 1024; // 5MB
+      if (file.size > maxSize) {
+        alert('图片大小不能超过5MB');
+        return;
+      }
+      
+      // 读取图片文件用于预览
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        if (e.target && e.target.result) {
+          // 更新头像预览
+          this.userProfile.avatar = e.target.result as string;
+          
+          // 上传文件到服务器
+          this.authService.updateAvatar(file).subscribe(
+            (response) => {
+              console.log('头像更新成功:', response);
+              // 更新用户头像URL
+              if (response.avatar_url) {
+                this.userProfile.avatar = response.avatar_url;
+              }
+            },
+            (error) => {
+              console.error('头像上传失败:', error);
+              alert('头像上传失败，请重试');
+              // 如果上传失败，恢复原来的头像
+              const originalAvatar = this.originalProfile.avatar;
+              this.userProfile.avatar = originalAvatar;
+            }
+          );
+        }
+      };
+      reader.readAsDataURL(file);
     }
   }
 
@@ -251,13 +302,6 @@ export class ProfileComponent implements OnInit {
   getStatusColor() {
     const status = this.statusOptions.find(s => s.value === this.userProfile.status);
     return status ? status.color : 'default';
-  }
-
-  getSkillLabels() {
-    return this.userProfile.skills.map(skillId => {
-      const skill = this.skillOptions.find(s => s.value === skillId);
-      return skill ? skill.label : skillId;
-    }).join(', ');
   }
 
   getLanguageLabels() {

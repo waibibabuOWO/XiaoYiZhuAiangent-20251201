@@ -146,7 +146,7 @@ export class UseChat {
     // 获取消息列表
     const request: any = { conversation_id: conversationId };
     return this.messageService.getMessageList(request).pipe(
-      map((response: any) => response.messages || []),
+      map((response: any) => response.items || []),
       tap((messages) => {
         this._loading.next(false);
         this._messages.next(messages);

@@ -29,7 +29,7 @@ export const routes: Routes = [
       },
       {
           path: 'console-overview',
-          loadComponent: () => import('../pages/ConsoleOverview/console-overview.component').then(m => m.ConsoleOverview),
+          loadComponent: () => import('../pages/ConsoleOverview/console-overview.component').then(m => m.ConsoleOverviewComponent),
           title: '控制台概览'
         },
       {

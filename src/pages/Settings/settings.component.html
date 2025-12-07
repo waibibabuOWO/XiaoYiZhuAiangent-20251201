@@ -105,6 +105,9 @@
             <button mat-raised-button color="primary" (click)="openAddUserDialog()">
               添加用户
             </button>
+            <button mat-raised-button color="accent" (click)="openAddUserByIdDialog()" style="margin-left: 10px;">
+              通过ID添加用户
+            </button>
           </div>
           
           <mat-card class="settings-card">
@@ -210,6 +213,40 @@
               <div class="dialog-actions">
                 <button mat-button (click)="closeAddUserDialog()">取消</button>
                 <button mat-raised-button color="primary" (click)="addUser()">添加</button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 通过用户ID添加用户对话框 -->
+          <div class="dialog-overlay" *ngIf="showAddUserByIdDialog">
+            <div class="dialog-container">
+              <div class="dialog-header">
+                <h2>通过用户ID添加用户</h2>
+                <button mat-icon-button (click)="closeAddUserByIdDialog()">
+                  <mat-icon>close</mat-icon>
+                </button>
+              </div>
+              <div class="dialog-content">
+                <form>
+                  <mat-form-field appearance="fill" style="width: 100%; margin-bottom: 20px;">
+                    <mat-label>用户ID</mat-label>
+                    <input matInput [(ngModel)]="createUserByIdForm.user_id" name="user_id" required>
+                    <mat-hint>请输入要添加的用户ID</mat-hint>
+                  </mat-form-field>
+                  
+                  <mat-form-field appearance="fill" style="width: 100%; margin-bottom: 20px;">
+                    <mat-label>角色</mat-label>
+                    <mat-select [(ngModel)]="createUserByIdForm.role" name="role">
+                      <mat-option value="user">普通用户</mat-option>
+                      <mat-option value="admin">管理员</mat-option>
+                      <mat-option value="shop_owner">商家</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </form>
+              </div>
+              <div class="dialog-actions">
+                <button mat-button (click)="closeAddUserByIdDialog()">取消</button>
+                <button mat-raised-button color="primary" (click)="addUserById()">添加</button>
               </div>
             </div>
           </div>

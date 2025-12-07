@@ -150,25 +150,7 @@
               </mat-form-field>
             </div>
 
-            <div class="form-group">
-              <mat-form-field appearance="outline" class="full-width">
-                <mat-label>专业技能</mat-label>
-                <mat-select 
-                  [(ngModel)]="userProfile.skills" 
-                  name="skills" 
-                  multiple
-                  [disabled]="!isEditing"
-                >
-                  <mat-option 
-                    *ngFor="let option of skillOptions" 
-                    [value]="option.value"
-                  >
-                    {{ option.label }}
-                  </mat-option>
-                </mat-select>
-                <mat-hint *ngIf="!isEditing">{{ getSkillLabels() }}</mat-hint>
-              </mat-form-field>
-            </div>
+
 
             <div class="form-group">
               <mat-form-field appearance="outline" class="full-width">
@@ -222,21 +204,28 @@
               </mat-list-item>
               <mat-divider></mat-divider>
               <mat-list-item>
-                <mat-icon matListItemIcon>access_time</mat-icon>
-                <div matListItemTitle>最后登录</div>
-                <div matListItemLine>2024-01-15 09:30:45</div>
+                <mat-icon matListItemIcon>calendar_today</mat-icon>
+                <div matListItemTitle>入职日期</div>
+                <div matListItemLine>{{ userProfile.joinDate | date:'yyyy-MM-dd' }}</div>
               </mat-list-item>
               <mat-divider></mat-divider>
               <mat-list-item>
-                <mat-icon matListItemIcon>device_hub</mat-icon>
-                <div matListItemTitle>登录设备</div>
-                <div matListItemLine>Chrome / Windows 10</div>
+                <mat-icon matListItemIcon>access_time</mat-icon>
+                <div matListItemTitle>最后登录</div>
+                <div matListItemLine>{{ userProfile.lastLogin || '暂无记录' }}</div>
               </mat-list-item>
               <mat-divider></mat-divider>
+
               <mat-list-item>
                 <mat-icon matListItemIcon>lock</mat-icon>
                 <div matListItemTitle>密码修改</div>
-                <div matListItemLine>上次修改：2023-12-20</div>
+                <div matListItemLine>{{ userProfile.lastPasswordChange ? '上次修改：' + userProfile.lastPasswordChange : '暂无记录' }}</div>
+              </mat-list-item>
+              <mat-divider></mat-divider>
+              <mat-list-item>
+                <mat-icon matListItemIcon>shield</mat-icon>
+                <div matListItemTitle>账户状态</div>
+                <div matListItemLine>{{ userProfile.status === 'online' ? '活跃' : '离线' }}</div>
               </mat-list-item>
             </mat-list>
           </mat-card-content>
