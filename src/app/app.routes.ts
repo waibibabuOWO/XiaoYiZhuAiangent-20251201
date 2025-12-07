@@ -24,9 +24,14 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        redirectTo: 'chat-console',
+        redirectTo: 'console-overview',
         pathMatch: 'full'
       },
+      {
+          path: 'console-overview',
+          loadComponent: () => import('../pages/ConsoleOverview/console-overview.component').then(m => m.ConsoleOverview),
+          title: '控制台概览'
+        },
       {
         path: 'chat-console',
         loadComponent: () => import('../pages/ChatConsole/chat-console.component').then(m => m.ChatConsoleComponent),

@@ -61,14 +61,11 @@
   flex: 1;
 }
 
-.page-title {
+.toolbar-title {
   margin: 0;
   font-size: 24px;
   font-weight: 600;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: #333;
 }
 
 .subtitle {
@@ -210,12 +207,14 @@
       font-weight: 700;
       margin-bottom: 8px;
       transition: all 0.3s ease;
+      color: white;
     }
     
     .stat-label {
       font-size: 14px;
-      opacity: 0.9;
+      opacity: 1;
       font-weight: 500;
+      color: white;
     }
   }
 }

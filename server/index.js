@@ -1,15 +1,17 @@
-// 导入所需的依赖
+// 导入所需模块
 const express = require('express');
+const mongoose = require('mongoose');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const dotenv = require('dotenv');
-const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const WebSocket = require('ws');
+const http = require('http');
 
 // 创建uploads目录（如果不存在）
 const uploadsDir = path.join(__dirname, 'uploads');
@@ -1146,6 +1148,245 @@ app.post(`${apiPrefix}/conversations/product`, verifyToken, async (req, res) => 
   }
 });
 
+// 消息相关路由
+// 发送消息
+app.post(`${apiPrefix}/messages/send`, verifyToken, async (req, res) => {
+  try {
+    const { conversation_id, content, content_type, sender_id, metadata } = req.body;
+    
+    if (!conversation_id || !content) {
+      return res.status(400).json({ message: 'conversation_id和content不能为空' });
+    }
+    
+    // 验证对话是否存在
+    const conversation = await Conversation.findById(conversation_id);
+    if (!conversation) {
+      return res.status(404).json({ message: '对话不存在' });
+    }
+    
+    // 创建消息
+    const message = await Message.create({
+      conversation_id,
+      content,
+      sender_type: req.user.role === 'shop_owner' || req.user.role === 'shop_employee' ? 'service' : 'customer',
+      sender_id: sender_id || req.user.id,
+      sender_name: req.user.name || req.user.email || '用户',
+      content_type: content_type || 'text',
+      message_direction: req.user.role === 'shop_owner' || req.user.role === 'shop_employee' ? 'outgoing' : 'incoming',
+      status: 'sent',
+      metadata: metadata || {},
+      created_at: new Date(),
+      updated_at: new Date()
+    });
+    
+    // 更新对话的更新时间
+    await Conversation.findByIdAndUpdate(conversation_id, {
+      updated_at: new Date()
+    });
+    
+    res.status(201).json(message);
+  } catch (error) {
+    console.error('发送消息失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 获取对话消息（通过对话ID）
+app.get(`${apiPrefix}/conversations/:conversationId/messages`, verifyToken, async (req, res) => {
+  try {
+    const { conversationId } = req.params;
+    const { limit = 20, offset = 0, sort_by = 'created_at', sort_order = 'asc' } = req.query;
+    
+    // 验证对话是否存在
+    const conversation = await Conversation.findById(conversationId);
+    if (!conversation) {
+      return res.status(404).json({ message: '对话不存在' });
+    }
+    
+    // 检查用户是否有权限访问该对话
+    if (req.user.role === 'customer') {
+      if (conversation.customer_user_id.toString() !== req.user.id.toString()) {
+        return res.status(403).json({ message: '无权访问该对话' });
+      }
+    } else {
+      // 检查商家用户是否有权限访问该对话
+      if (conversation.shop_id && conversation.shop_id.toString() !== req.user.shop_id?.toString()) {
+        return res.status(403).json({ message: '无权访问该对话' });
+      }
+    }
+    
+    const query = { conversation_id: conversationId };
+    const total = await Message.countDocuments(query);
+    
+    // 查询消息列表
+    const messages = await Message.find(query)
+      .sort({ [sort_by]: sort_order === 'asc' ? 1 : -1 })
+      .skip(parseInt(offset))
+      .limit(parseInt(limit));
+    
+    res.status(200).json({ messages, total });
+  } catch (error) {
+    console.error('获取对话消息失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 获取消息列表
+app.get(`${apiPrefix}/messages`, verifyToken, async (req, res) => {
+  try {
+    const { conversation_id, sender_id, start_time, end_time, content_type, limit = 20, offset = 0, sort_by = 'created_at', sort_order = 'asc' } = req.query;
+    
+    const query = { conversation_id };
+    
+    // 添加时间范围过滤
+    if (start_time) {
+      query.created_at = { $gte: new Date(parseInt(start_time)) };
+    }
+    if (end_time) {
+      query.created_at = query.created_at ? { ...query.created_at, $lte: new Date(parseInt(end_time)) } : { $lte: new Date(parseInt(end_time)) };
+    }
+    
+    // 添加其他过滤条件
+    if (sender_id) {
+      query.sender_id = sender_id;
+    }
+    if (content_type) {
+      query.content_type = content_type;
+    }
+    
+    // 验证用户是否有权限访问该对话的消息
+    const conversation = await Conversation.findById(conversation_id);
+    if (!conversation) {
+      return res.status(404).json({ message: '对话不存在' });
+    }
+    
+    // 根据用户类型验证权限
+    if (req.user.role === 'shop_owner' || req.user.role === 'shop_employee') {
+      // 商家用户：必须属于同一个店铺
+      if (conversation.shop_id.toString() !== req.user.shop_id.toString()) {
+        return res.status(403).json({ message: '无权访问该对话的消息' });
+      }
+    } else {
+      // 普通用户：必须是对话的参与者
+      if (conversation.customer_user_id.toString() !== req.user.id.toString()) {
+        return res.status(403).json({ message: '无权访问该对话的消息' });
+      }
+    }
+    
+    // 获取消息总数
+    const total = await Message.countDocuments(query);
+    
+    // 获取消息列表
+    const messages = await Message.find(query)
+      .sort({ [sort_by]: sort_order === 'asc' ? 1 : -1 })
+      .skip(parseInt(offset))
+      .limit(parseInt(limit));
+    
+    res.json({
+      items: messages,
+      total,
+      limit: parseInt(limit),
+      offset: parseInt(offset)
+    });
+  } catch (error) {
+    console.error('获取消息列表失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 获取消息详情
+app.get(`${apiPrefix}/messages/:id`, verifyToken, async (req, res) => {
+  try {
+    const messageId = req.params.id;
+    
+    // 获取消息
+    const message = await Message.findById(messageId);
+    if (!message) {
+      return res.status(404).json({ message: '消息不存在' });
+    }
+    
+    // 验证用户是否有权限访问该消息
+    const conversation = await Conversation.findById(message.conversation_id);
+    if (!conversation) {
+      return res.status(404).json({ message: '对话不存在' });
+    }
+    
+    // 根据用户类型验证权限
+    if (req.user.role === 'shop_owner' || req.user.role === 'shop_employee') {
+      // 商家用户：必须属于同一个店铺
+      if (conversation.shop_id.toString() !== req.user.shop_id.toString()) {
+        return res.status(403).json({ message: '无权访问该消息' });
+      }
+    } else {
+      // 普通用户：必须是对话的参与者
+      if (conversation.customer_user_id.toString() !== req.user.id.toString()) {
+        return res.status(403).json({ message: '无权访问该消息' });
+      }
+    }
+    
+    res.json(message);
+  } catch (error) {
+    console.error('获取消息详情失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 标记消息已读
+app.put(`${apiPrefix}/messages/:id/read`, verifyToken, async (req, res) => {
+  try {
+    const messageId = req.params.id;
+    
+    // 更新消息状态
+    const message = await Message.findByIdAndUpdate(
+      messageId,
+      { status: 'read', read_at: new Date() },
+      { new: true }
+    );
+    
+    if (!message) {
+      return res.status(404).json({ message: '消息不存在' });
+    }
+    
+    res.json({ success: true, message });
+  } catch (error) {
+    console.error('标记消息已读失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 批量标记消息已读
+app.put(`${apiPrefix}/messages/batch/read`, verifyToken, async (req, res) => {
+  try {
+    const { message_ids, conversation_id, mark_time } = req.body;
+    
+    if (!message_ids?.length && !conversation_id) {
+      return res.status(400).json({ message: 'message_ids或conversation_id不能为空' });
+    }
+    
+    const query = {};
+    if (message_ids?.length) {
+      query._id = { $in: message_ids };
+    }
+    if (conversation_id) {
+      query.conversation_id = conversation_id;
+    }
+    if (mark_time) {
+      query.created_at = { $lte: new Date(mark_time) };
+    }
+    
+    // 更新消息状态
+    const result = await Message.updateMany(
+      query,
+      { status: 'read', read_at: new Date() }
+    );
+    
+    res.json({ success: true, read_count: result.nModified });
+  } catch (error) {
+    console.error('批量标记消息已读失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
 // 产品相关路由
 // 获取产品列表
 app.get('/api/products', verifyToken, async (req, res) => {
@@ -1341,6 +1582,178 @@ const initSampleUsers = async () => {
   }
 };
 
+// 创建HTTP服务器
+const server = http.createServer(app);
+
+// 创建WebSocket服务器
+const wss = new WebSocket.Server({ server });
+
+// 保存连接的客户端
+const connectedClients = new Map();
+
+// WebSocket客户端连接对象
+class WSClient {
+  constructor(ws, userId, userInfo) {
+    this.ws = ws;
+    this.userId = userId;
+    this.userInfo = userInfo;
+    this.lastActivity = Date.now();
+  }
+}
+
+// 验证Token（用于WebSocket）
+const verifyTokenForWebSocket = (token) => {
+  try {
+    return jwt.verify(token, JWT_SECRET);
+  } catch (error) {
+    return null;
+  }
+};
+
+// 处理WebSocket连接
+wss.on('connection', async (ws, req) => {
+  // 从URL参数中获取token
+  const token = req.url.split('?token=')[1];
+  if (!token) {
+    ws.close(401, 'Unauthorized');
+    return;
+  }
+
+  // 验证token
+  const decoded = verifyTokenForWebSocket(token);
+  if (!decoded) {
+    ws.close(401, 'Unauthorized');
+    return;
+  }
+
+  // 获取用户信息
+  const user = await User.findById(decoded.id);
+  if (!user) {
+    ws.close(401, 'Unauthorized');
+    return;
+  }
+
+  // 创建客户端连接对象
+  const client = new WSClient(ws, user._id.toString(), {
+    username: user.username,
+    name: user.name,
+    role: user.role,
+    shop_id: user.shop_id
+  });
+
+  // 保存客户端连接
+  connectedClients.set(user._id.toString(), client);
+  console.log(`Client connected: ${user.username} (${user._id})`);
+
+  // 发送连接成功消息
+  ws.send(JSON.stringify({
+    event: 'connection.established',
+    data: {
+      message: 'WebSocket连接已建立',
+      user: client.userInfo
+    }
+  }));
+
+  // 处理客户端消息
+  ws.on('message', async (message) => {
+    try {
+      const data = JSON.parse(message);
+      client.lastActivity = Date.now();
+
+      // 处理心跳消息
+      if (data.event === 'heartbeat') {
+        ws.send(JSON.stringify({ event: 'heartbeat', data: { timestamp: Date.now() } }));
+        return;
+      }
+
+      // 处理新消息
+      if (data.event === 'message.send') {
+        const { conversation_id, content, content_type } = data.data;
+        
+        // 创建新消息
+        const newMessage = new Message({
+          conversation_id,
+          sender_id: client.userId,
+          sender_type: client.userInfo.role === 'user' ? 'customer' : 'merchant',
+          content,
+          content_type: content_type || 'text',
+          status: 'sent',
+          created_at: new Date()
+        });
+
+        await newMessage.save();
+
+        // 广播消息到相关客户端
+        broadcastMessage(conversation_id, {
+          event: 'message.received',
+          data: newMessage
+        });
+
+        // 更新会话最后消息
+        await Conversation.findByIdAndUpdate(conversation_id, {
+          last_message: newMessage._id,
+          updated_at: new Date()
+        });
+
+        return;
+      }
+    } catch (error) {
+      console.error('处理WebSocket消息失败:', error.message);
+    }
+  });
+
+  // 处理连接关闭
+  ws.on('close', () => {
+    connectedClients.delete(client.userId);
+    console.log(`Client disconnected: ${client.userInfo.username} (${client.userId})`);
+  });
+
+  // 处理错误
+  ws.on('error', (error) => {
+    console.error('WebSocket错误:', error.message);
+    connectedClients.delete(client.userId);
+  });
+});
+
+// 广播消息到对话的所有参与者
+const broadcastMessage = async (conversationId, message) => {
+  try {
+    // 获取对话信息
+    const conversation = await Conversation.findById(conversationId);
+    if (!conversation) return;
+
+    // 获取需要通知的用户ID列表
+    const userIds = [];
+    if (conversation.customer_user_id) {
+      userIds.push(conversation.customer_user_id.toString());
+    }
+    if (conversation.shop_id) {
+      // 获取店铺相关的所有用户
+      const shopUsers = await User.find({ shop_id: conversation.shop_id });
+      shopUsers.forEach(user => {
+        userIds.push(user._id.toString());
+      });
+    }
+
+    // 去重用户ID列表
+    const uniqueUserIds = [...new Set(userIds)];
+
+    // 发送消息到所有相关客户端
+    uniqueUserIds.forEach(userId => {
+      const client = connectedClients.get(userId);
+      if (client && client.ws.readyState === WebSocket.OPEN) {
+        try {
+          client.ws.send(JSON.stringify(message));
+        } catch (error) {
+          console.error(`发送消息到客户端失败: ${userId}`, error.message);
+        }
+      }
+    });
+  } catch (error) {
+    console.error('广播消息失败:', error.message);
+  }
+};
+
 // 启动服务器
 const startServer = async () => {
   try {
@@ -1351,8 +1764,9 @@ const startServer = async () => {
     // await initSampleUsers();
     
     // 启动服务器
-    app.listen(PORT, () => {
+    server.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
+      console.log(`WebSocket server running on ws://localhost:${PORT}/ws`);
     });
   } catch (error) {
     console.error(`Error starting server: ${error.message}`);

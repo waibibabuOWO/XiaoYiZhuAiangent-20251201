@@ -50,38 +50,6 @@
 
     <div class="content">
       <div class="main-content">
-        <!-- 基于角色显示不同的欢迎卡片 -->
-        <ng-container *ngIf="currentUser?.role === 'shop_owner' || currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPERVISOR' || currentUser?.role === 'MANAGER'">
-          <div class="welcome-card">
-            <mat-card class="dashboard-card">
-              <mat-card-header>
-                <mat-card-title>销售助手控制台概览</mat-card-title>
-                <mat-card-subtitle>{{ currentUser?.name }}，今天有什么可以帮助您的？</mat-card-subtitle>
-              </mat-card-header>
-              <mat-card-content>
-                <div class="stats-grid">
-                  <div class="stat-item">
-                    <div class="stat-value">--</div>
-                    <div class="stat-label">今日对话数</div>
-                  </div>
-                  <div class="stat-item">
-                    <div class="stat-value">--</div>
-                    <div class="stat-label">待回复消息</div>
-                  </div>
-                  <div class="stat-item">
-                    <div class="stat-value">--</div>
-                    <div class="stat-label">本月新客户</div>
-                  </div>
-                  <div class="stat-item">
-                    <div class="stat-value">--</div>
-                    <div class="stat-label">平均响应时间</div>
-                  </div>
-                </div>
-              </mat-card-content>
-            </mat-card>
-          </div>
-        </ng-container>
-        
         <router-outlet></router-outlet>
       </div>
     </div>

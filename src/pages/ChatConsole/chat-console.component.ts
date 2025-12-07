@@ -159,8 +159,8 @@ export class ChatConsoleComponent implements OnInit {
   loadMessages(conversationId: string) {
     // 使用正确的方式调用getConversationMessages
     this.conversationService.getConversationMessages(conversationId).subscribe({
-      next: (response: any) => {
-        this.messages = response.messages || [];
+      next: (messages: any[]) => {
+        this.messages = messages || [];
         this.scrollToBottom();
       },
       error: (error) => {

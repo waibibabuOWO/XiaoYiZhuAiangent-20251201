@@ -37,6 +37,11 @@ export class DashboardComponent implements OnInit {
   get menuItems() {
     const baseMenu = [
       {
+        icon: 'dashboard',
+        label: '控制台概览',
+        path: 'console-overview'
+      },
+      {
         icon: 'chat',
         label: '聊天控制台',
         path: 'chat-console'

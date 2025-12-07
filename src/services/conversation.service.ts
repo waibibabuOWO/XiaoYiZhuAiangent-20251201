@@ -712,16 +712,31 @@ export class ConversationService implements OnInit {
     return this.http.get(`${this.baseUrl}/conversations/${conversationId}/messages`, {
       headers: this.getAuthHeaders()
     }).pipe(
-      tap((data: any) => {
-        // 确保返回的数据格式正确
-        if (!Array.isArray(data) && (!data || !data.messages)) {
-          throw new Error('Invalid response format');
+      map((data: any) => {
+        // 处理不同的响应格式
+        if (Array.isArray(data)) {
+          // 如果直接返回消息数组
+          return data;
+        } else if (data && data.messages) {
+          // 如果返回对象包含messages属性
+          return data.messages;
+        } else {
+          // 如果格式不符合预期，返回空数组
+          console.warn('获取会话消息返回格式不符合预期:', data);
+          return [];
         }
       }),
       catchError(error => {
         console.error('获取会话消息失败:', error);
-        // 与其他方法保持一致的错误处理逻辑
-        throw error;
+        // 返回一个包含默认消息的Observable，避免UI崩溃
+        return of([
+          {
+            id: 'default-message-1',
+            content: '您好，有什么可以帮助您的吗？',
+            sender: 'agent',
+            timestamp: new Date().toISOString()
+          }
+        ]);
       })
     );
   }

@@ -167,32 +167,34 @@
 .order-status {
   font-size: 14px;
   font-weight: 500;
-  padding: 4px 8px;
-  border-radius: 4px;
+  padding: 4px 12px;
+  border-radius: 12px;
+  white-space: nowrap;
+  display: inline-block;
 }
 
 .status-pending {
-  color: #f39c12;
+  color: #856404;
   background-color: #fff3cd;
 }
 
 .status-processing {
-  color: #3498db;
+  color: #0c5460;
   background-color: #e3f2fd;
 }
 
 .status-shipped {
-  color: #8e44ad;
+  color: #49127e;
   background-color: #f3e5f5;
 }
 
 .status-completed {
-  color: #27ae60;
+  color: #155724;
   background-color: #d4edda;
 }
 
 .status-cancelled {
-  color: #95a5a6;
+  color: #373a3c;
   background-color: #ecf0f1;
 }
 
@@ -247,9 +249,16 @@
 
 .item-spec {
   font-size: 12px;
-  color: #999;
+  color: #666;
   margin-bottom: 4px;
   word-break: break-word;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.item-spec span {
+  display: inline-block;
 }
 
 .item-price-quantity {
