@@ -7,6 +7,7 @@ const conversationSchema = new mongoose.Schema({
   customer_user_id: { type: String, required: false }, // 平台用户ID
   customer_name: { type: String, required: false },
   customer_phone: { type: String },
+  category_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Category' }, // 分类ID
   status: { 
     type: String, 
     enum: ['active', 'closed', 'transferred'], 

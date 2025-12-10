@@ -1,0 +1,13 @@
+<svg width="80" height="80" xmlns="http://www.w3.org/2000/svg">
+  <rect width="80" height="80" fill="#f0f0f0" rx="8"/>
+  <!-- 左侧耳机 -->
+  <ellipse cx="25" cy="40" rx="15" ry="20" fill="#555"/>
+  <ellipse cx="25" cy="40" rx="10" ry="15" fill="#333"/>
+  <!-- 右侧耳机 -->
+  <ellipse cx="55" cy="40" rx="15" ry="20" fill="#555"/>
+  <ellipse cx="55" cy="40" rx="10" ry="15" fill="#333"/>
+  <!-- 连接带 -->
+  <path d="M35 30 Q40 15 45 30" stroke="#555" stroke-width="5" fill="none"/>
+  <!-- 指示灯 -->
+  <circle cx="40" cy="55" r="3" fill="#00FF00"/>
+</svg>

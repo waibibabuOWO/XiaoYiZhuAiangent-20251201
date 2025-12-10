@@ -1,9 +1,80 @@
 <div class="user-chat-container">
   <div class="chat-header">
-    <h2>在线咨询</h2>
-    <div class="chat-status">
-      <span class="status-indicator online"></span>
-      <span>客服在线</span>
+    <div class="header-left">
+      <div class="conversation-info">
+        <h2>{{ conversation?.title || '在线咨询' }}</h2>
+        <div class="conversation-meta">
+          <span class="conversation-time">
+            创建于: {{ formatDate(conversation?.created_at) }}
+            <span *ngIf="conversation?.updated_at && conversation?.updated_at !== conversation?.created_at" class="updated-time">
+              (更新于: {{ formatDate(conversation?.updated_at) }})
+            </span>
+          </span>
+        </div>
+      </div>
+      <!-- 保存状态指示器 -->
+      <div class="saving-indicator">
+        <mat-icon 
+          *ngIf="savingStatus === 'saving'" 
+          class="status-icon saving"
+          matTooltip="正在保存..."
+        >
+          autorenew
+        </mat-icon>
+        <mat-icon 
+          *ngIf="savingStatus === 'saved'" 
+          class="status-icon saved"
+          matTooltip="已保存"
+        >
+          check_circle
+        </mat-icon>
+        <mat-icon 
+          *ngIf="savingStatus === 'failed'" 
+          class="status-icon failed"
+          matTooltip="保存失败"
+        >
+          error
+        </mat-icon>
+        <mat-icon 
+          *ngIf="savingStatus === 'not-saved'" 
+          class="status-icon not-saved"
+          matTooltip="未保存"
+        >
+          cloud_off
+        </mat-icon>
+        <span *ngIf="lastSavedTime" class="last-saved-time">
+          {{ lastSavedTime | date:'HH:mm:ss' }}
+        </span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="chat-status">
+        <span class="status-indicator online"></span>
+        <span>客服在线</span>
+      </div>
+      <div class="chat-actions">
+        <!-- 分类选择器 -->
+        <div class="category-selector">
+          <mat-form-field appearance="outline">
+            <mat-label>会话分类</mat-label>
+            <mat-select [(value)]="selectedCategory" (selectionChange)="assignCategory()">
+              <mat-option value="none">无分类</mat-option>
+              <mat-option *ngFor="let category of categories" [value]="category.id">
+                <span [style.color]="category.color">{{ category.name }}</span>
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <!-- 会话操作按钮 -->
+        <div class="conversation-actions">
+          <button mat-icon-button matTooltip="复制会话链接" (click)="copyConversationLink()">
+            <mat-icon>link</mat-icon>
+          </button>
+          <button mat-icon-button matTooltip="查看会话详情" (click)="viewConversationDetails()">
+            <mat-icon>info</mat-icon>
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -13,13 +84,13 @@
       <div 
         *ngFor="let message of messages" 
         class="message-wrapper"
-        [ngClass]="message.sender === 'user' ? 'user-message' : 'agent-message'"
+        [ngClass]="message.sender_type === 'customer' ? 'user-message' : 'agent-message'"
       >
         <div class="message-content">
           <div class="message-bubble">
             {{ message.content }}
           </div>
-          <div class="message-time">{{ formatTime(message.timestamp) }}</div>
+          <div class="message-time">{{ formatTime(message.created_at) }}</div>
         </div>
       </div>
 

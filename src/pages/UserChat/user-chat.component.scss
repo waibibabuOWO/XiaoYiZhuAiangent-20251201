@@ -11,35 +11,137 @@
 }
 
 .chat-header {
-  padding: 20px 24px;
-  border-bottom: 1px solid var(--border-color);
-  background-color: white;
   display: flex;
   justify-content: space-between;
   align-items: center;
-
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border-color);
+  background-color: white;
+  
+  .header-left {
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+  }
+  
+  .conversation-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  
   h2 {
     margin: 0;
     font-size: 1.5rem;
     font-weight: 600;
     color: var(--text-primary);
   }
-
+  
+  .conversation-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  
+  .conversation-time {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    
+    .updated-time {
+      font-size: 0.75rem;
+      opacity: 0.8;
+    }
+  }
+  
+  /* 保存状态指示器样式 */
+  .saving-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.875rem;
+    
+    .status-icon {
+      font-size: 1.25rem;
+      transition: color 0.3s ease;
+      
+      &.saving {
+        color: var(--warning-color);
+        animation: spin 1s linear infinite;
+      }
+      
+      &.saved {
+        color: var(--success-color);
+      }
+      
+      &.failed {
+        color: var(--error-color);
+      }
+      
+      &.not-saved {
+        color: var(--text-secondary);
+      }
+    }
+    
+    .last-saved-time {
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+    }
+  }
+  
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  
   .chat-status {
     display: flex;
     align-items: center;
     gap: 8px;
     font-size: 0.9rem;
     color: var(--text-secondary);
-
+    
     .status-indicator {
       width: 8px;
       height: 8px;
       border-radius: 50%;
-
+      
       &.online {
         background-color: var(--success-color);
       }
+    }
+  }
+  
+  .header-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+  }
+  
+  .chat-actions {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+  
+  .conversation-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    
+    button {
+      color: var(--text-secondary);
+      
+      &:hover {
+        color: var(--text-primary);
+        background-color: rgba(0, 0, 0, 0.04);
+      }
+    }
+  }
+  
+  .category-selector {
+    mat-form-field {
+      min-width: 150px;
     }
   }
 }

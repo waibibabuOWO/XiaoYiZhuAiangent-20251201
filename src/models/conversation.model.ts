@@ -1,8 +1,19 @@
+// 分类接口
+export interface ConversationCategory {
+  id: string;
+  name: string;
+  color?: string;
+  description?: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Conversation {
   id: string;
   user_id: string;
   user_name: string;
   user_avatar?: string;
+  title?: string;
   last_message?: string;
   last_message_at?: string;
   unread_count: number;
@@ -12,6 +23,8 @@ export interface Conversation {
   is_pinned?: boolean;
   rating?: number;
   rating_comment?: string;
+  category?: ConversationCategory;
+  category_id?: string;
   customer_info?: {
     name: string;
     phone?: string;
@@ -127,5 +140,6 @@ export interface ConversationUpdate {
   user_name?: string;
   user_avatar?: string;
   is_pinned?: boolean;
+  category_id?: string;
   metadata?: Record<string, any>;
 }

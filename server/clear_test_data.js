@@ -10,10 +10,7 @@ const Message = require('./models/message');
 // 连接数据库
 const connectDB = async () => {
   try {
-    await mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/xiaoshou', {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
+    await mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/xiaoshou');
     console.log('MongoDB Connected');
     return true;
   } catch (error) {

@@ -1,7 +1,7 @@
 import { Injectable, inject, OnInit, Inject } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable, Subject, interval } from 'rxjs';
+import { Observable, Subject, interval, Subscription } from 'rxjs';
 import { environment } from '../environments/environment';
 import { STORAGE_KEYS } from '../shared/constants';
 import { Notification as ServerNotification, NotificationListResponse, NotificationMarkReadRequest } from '../models/notification.model';
@@ -46,6 +46,10 @@ export class NotificationService implements OnInit {
   private notificationsSubject = new Subject<LocalNotification[]>();
   private unreadCountSubject = new Subject<number>();
   
+  // 构造函数中已经初始化了notificationSyncEnabled，这里不需要重复定义
+  // 通知检查订阅
+  private notificationCheckSubscription: Subscription | null = null;
+  
   // 获取带有认证头的请求配置
   private getAuthHeaders(): HttpHeaders {
     const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
@@ -55,6 +59,9 @@ export class NotificationService implements OnInit {
     });
   }
   
+  // 通知同步功能开关
+  private notificationSyncEnabled = false;
+
   constructor() {
     // 加载本地存储的通知
     this.loadNotifications();
@@ -62,8 +69,10 @@ export class NotificationService implements OnInit {
     // 设置WebSocket消息监听
     this.setupWebSocketListeners();
     
-    // 启动定期检查新通知的任务
-    this.startNotificationCheck();
+    // 启动定期检查新通知的任务（默认禁用，避免不必要的404错误）
+    if (this.notificationSyncEnabled) {
+      this.startNotificationCheck();
+    }
   }
   
   ngOnInit(): void {
@@ -656,13 +665,26 @@ export class NotificationService implements OnInit {
    */
   private startNotificationCheck(): void {
     // 每30秒检查一次新通知
-    interval(30000).subscribe(() => {
-      if (localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)) {
+    this.notificationCheckSubscription = interval(30000).subscribe(() => {
+      if (localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN) && this.notificationSyncEnabled) {
         this.syncServerNotifications().catch(err => {
           console.error('同步通知失败:', err);
         });
       }
     });
+  }
+
+  /**
+   * 设置通知同步功能开关
+   */
+  setNotificationSyncEnabled(enabled: boolean): void {
+    this.notificationSyncEnabled = enabled;
+    if (enabled && !this.notificationCheckSubscription) {
+      this.startNotificationCheck();
+    } else if (!enabled && this.notificationCheckSubscription) {
+      this.notificationCheckSubscription.unsubscribe();
+      this.notificationCheckSubscription = null;
+    }
   }
 
   /**

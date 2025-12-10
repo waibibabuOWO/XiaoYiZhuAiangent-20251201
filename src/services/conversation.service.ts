@@ -4,11 +4,12 @@ import { Observable, BehaviorSubject, Subject, of, finalize, concatMap, throwErr
 import { catchError, tap, map } from 'rxjs/operators';
 import { environment } from '../environments/environment';
 import { STORAGE_KEYS } from '../shared/constants';
-import { Conversation, ConversationListResponse, CreateConversationRequest, CreateConversationWithHistoryRequest } from '../models/conversation.model';
+import { Conversation, ConversationListResponse, CreateConversationRequest, CreateConversationWithHistoryRequest, ConversationCategory } from '../models/conversation.model';
 import { WebSocketService } from './websocket.service';
 import { AuthService } from './auth.service';
 import { OrderService } from './order.service';
 import { OrderDetailResponse } from '../models/order.model';
+import { ContentType, MessageStatus, MessageDirection } from '../models/message.model';
 
 @Injectable({
   providedIn: 'root'
@@ -98,6 +99,7 @@ export class ConversationService implements OnInit {
     status?: string;
     with_last_message?: boolean;
     unread_only?: boolean;
+    customer_user_id?: string;
   }): Observable<ConversationListResponse> {
     const queryParams = new URLSearchParams();
     
@@ -107,6 +109,7 @@ export class ConversationService implements OnInit {
       if (params.status) queryParams.set('status', params.status);
       if (params.with_last_message) queryParams.set('with_last_message', 'true');
       if (params.unread_only) queryParams.set('unread_only', 'true');
+      if (params.customer_user_id) queryParams.set('customer_user_id', params.customer_user_id);
     }
     
     const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
@@ -728,6 +731,11 @@ export class ConversationService implements OnInit {
   }
   // 获取会话消息
   getConversationMessages(conversationId: string): Observable<any> {
+    // 验证conversationId是否有效
+    if (!conversationId || conversationId === 'undefined') {
+      return throwError(() => new Error('无效的对话ID'));
+    }
+    
     return this.http.get(`${this.baseUrl}/conversations/${conversationId}/messages`, {
       headers: this.getAuthHeaders()
     }).pipe(
@@ -747,15 +755,105 @@ export class ConversationService implements OnInit {
       }),
       catchError(error => {
         console.error('获取会话消息失败:', error);
-        // 返回一个包含默认消息的Observable，避免UI崩溃
-        return of([
-          {
-            id: 'default-message-1',
-            content: '您好，有什么可以帮助您的吗？',
-            sender: 'agent',
-            timestamp: new Date().toISOString()
-          }
-        ]);
+        // 重新抛出错误，让调用者处理
+        return throwError(() => error);
+      })
+    );
+  }
+
+  /**
+   * 获取会话分类列表
+   */
+  getCategories(): Observable<ConversationCategory[]> {
+    return this.http.get(`${this.baseUrl}/categories`, {
+      headers: this.getAuthHeaders()
+    }).pipe(
+      map((data: any) => {
+        if (Array.isArray(data)) {
+          return data;
+        } else if (data && data.categories) {
+          return data.categories;
+        } else {
+          console.warn('获取分类列表返回格式不符合预期:', data);
+          return [];
+        }
+      }),
+      catchError(error => {
+        console.error('获取分类列表失败:', error);
+        return of([]);
+      })
+    );
+  }
+
+  /**
+   * 创建新分类
+   */
+  createCategory(category: Omit<ConversationCategory, 'id' | 'created_at' | 'updated_at'>): Observable<ConversationCategory> {
+    return this.http.post<ConversationCategory>(`${this.baseUrl}/categories`, category, {
+      headers: this.getAuthHeaders()
+    }).pipe(
+      catchError(error => {
+        console.error('创建分类失败:', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  /**
+   * 更新分类
+   */
+  updateCategory(id: string, category: Partial<ConversationCategory>): Observable<ConversationCategory> {
+    return this.http.put<ConversationCategory>(`${this.baseUrl}/categories/${id}`, category, {
+      headers: this.getAuthHeaders()
+    }).pipe(
+      catchError(error => {
+        console.error('更新分类失败:', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  /**
+   * 删除分类
+   */
+  deleteCategory(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/categories/${id}`, {
+      headers: this.getAuthHeaders()
+    }).pipe(
+      catchError(error => {
+        console.error('删除分类失败:', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  /**
+   * 更新会话分类
+   * @param conversationId 会话ID
+   * @param categoryId 分类ID，null表示移除分类
+   */
+  updateConversationCategory(conversationId: string, categoryId: string | null): Observable<Conversation> {
+    // 构建请求体，当categoryId为null时明确设置为null
+    const requestBody = { category_id: categoryId };
+    
+    return this.http.put<Conversation>(
+      `${this.baseUrl}/conversations/${conversationId}/category`,
+      requestBody,
+      { headers: this.getAuthHeaders() }
+    ).pipe(
+      tap((updatedConversation) => {
+        // 更新本地会话状态
+        const currentConversations = this.conversationsSubject.value;
+        const index = currentConversations.findIndex(c => c.id === conversationId);
+        if (index >= 0) {
+          currentConversations[index] = updatedConversation;
+          this.conversationsSubject.next([...currentConversations]);
+        }
+      }),
+      catchError(error => {
+        console.error('更新会话分类失败:', error);
+        console.error('错误详情:', error.status, error.error?.message || error.message);
+        return throwError(() => error);
       })
     );
   }

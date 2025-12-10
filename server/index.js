@@ -54,20 +54,6 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 
-// 连接数据库
-const connectDB = async () => {
-  try {
-    const conn = await mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/xiaoshou', {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
-    console.log(`MongoDB Connected: ${conn.connection.host}`);
-  } catch (error) {
-    console.error(`Error connecting to MongoDB: ${error.message}`);
-    process.exit(1);
-  }
-};
-
 // 导入模型
 const User = require('./models/user');
 const AIConfig = require('./models/aiconfig');
@@ -75,9 +61,43 @@ const AIAnalytics = require('./models/ai_analytics');
 const Product = require('./models/product');
 
 const Order = require('./models/order');
+const Category = require('./models/category');
 
 const Conversation = require('./models/conversation');
 const Message = require('./models/message');
+
+// 连接数据库
+const connectDB = async () => {
+  try {
+    console.log('Attempting to connect to MongoDB...');
+    const mongoUri = process.env.MONGO_URI || 'mongodb://localhost:27017/xiaoshou';
+    console.log('MongoDB URI:', mongoUri);
+    
+    const conn = await mongoose.connect(mongoUri, {
+      serverSelectionTimeoutMS: 10000, // 10秒超时
+      socketTimeoutMS: 10000,
+      connectTimeoutMS: 10000
+    });
+    
+    console.log(`MongoDB Connected: ${conn.connection.host}`);
+    console.log(`MongoDB Database: ${conn.connection.db.name}`);
+    
+    // 调试：打印所有用户信息
+    try {
+      const users = await User.find({});
+      console.log('All users in database:', users);
+    } catch (error) {
+      console.error('Error fetching users:', error);
+    }
+  } catch (error) {
+    console.error(`Error connecting to MongoDB: ${error.message}`);
+    console.error('Full error:', error);
+    console.error('Error code:', error.code);
+    console.error('Error name:', error.name);
+    console.warn('Server will continue running without MongoDB connection');
+    // 不退出进程，让服务器继续运行
+  }
+};
 
 // JWT密钥
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
@@ -143,7 +163,7 @@ app.get('/api/analytics/ai', verifyToken, async (req, res) => {
 });
 
 // API路由前缀
-const apiPrefix = '/api';
+const apiPrefix = '/api'; // 与前端保持一致，使用/api前缀
 
 // 测试端点：获取所有用户（仅用于开发调试）
 app.get(`${apiPrefix}/test/users`, async (req, res) => {
@@ -169,6 +189,15 @@ app.post(`${apiPrefix}/auth/login`, async (req, res) => {
     // 如果没有提供email字段，使用username作为email
     email = email || username;
     console.log('Login using email:', email);
+
+    // 检查数据库连接状态
+    const dbState = mongoose.connection.readyState;
+    console.log('Database connection state:', dbState);
+    
+    if (dbState !== 1) { // 0: disconnected, 1: connected, 2: connecting, 3: disconnecting
+      console.error('Database connection error - state:', dbState);
+      return res.status(503).json({ message: '数据库连接失败，请稍后再试' });
+    }
 
     // 查找用户 - 同时支持email和username字段
     let user = await User.findOne({ email });
@@ -228,7 +257,12 @@ app.post(`${apiPrefix}/auth/login`, async (req, res) => {
     });
   } catch (error) {
     console.error('登录失败:', error.message);
-    res.status(500).json({ message: '服务器错误', error: error.message });
+    if (error.message.includes('buffering timed out')) {
+      // 数据库操作超时错误
+      res.status(503).json({ message: '数据库连接失败，请稍后再试' });
+    } else {
+      res.status(500).json({ message: '服务器错误', error: error.message });
+    }
   }
 });
 
@@ -468,8 +502,8 @@ app.get(`${apiPrefix}/users/:id`, verifyToken, async (req, res) => {
     // 添加日志
     console.log('收到获取用户信息请求:', req.params.id, '当前用户:', req.user.id);
     
-    // 确保用户只能获取自己的信息，或者是管理员
-    if (req.params.id !== req.user.id && req.user.role !== 'admin') {
+    // 确保用户只能获取自己的信息，或者是管理员/商家用户
+    if (req.params.id !== req.user.id && req.user.role !== 'admin' && req.user.role !== 'shop_owner' && req.user.role !== 'shop_employee') {
       console.log('获取用户信息失败: 无权查看其他用户信息', req.params.id, req.user.id);
       return res.status(403).json({ message: '无权查看其他用户信息' });
     }
@@ -551,11 +585,21 @@ app.put(`${apiPrefix}/users/change-password`, verifyToken, async (req, res) => {
 // 注册路由
 app.post(`${apiPrefix}/auth/register`, async (req, res) => {
   try {
+    // 调试日志：打印请求体
+    console.log('Register request body:', req.body);
+    
     const { email, password, username, name, phone, role } = req.body;
+    
+    // 验证必填字段
+    if (!email || !password || !username) {
+      console.log('Missing required fields:', { email, password, username });
+      return res.status(400).json({ message: '缺少必填字段' });
+    }
 
     // 检查用户是否已存在
     const existingUser = await User.findOne({ $or: [{ email }, { username }] });
     if (existingUser) {
+      console.log('User already exists:', { email, username });
       return res.status(400).json({ message: '邮箱或用户名已被使用' });
     }
 
@@ -674,6 +718,44 @@ app.get(`${apiPrefix}/users`, verifyToken, async (req, res) => {
     res.json({ users });
   } catch (error) {
     console.error('获取用户列表失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 搜索用户（包括技能搜索）
+app.get(`${apiPrefix}/customers/search`, verifyToken, async (req, res) => {
+  try {
+    // 检查用户权限（管理员、商家用户可以访问）
+    const currentUser = await User.findById(req.user.id);
+    if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'shop_owner' && currentUser.role !== 'shop_employee')) {
+      return res.status(403).json({ message: '无权限访问' });
+    }
+    
+    const { keyword, limit = 20 } = req.query;
+    
+    if (!keyword) {
+      return res.status(400).json({ message: '搜索关键词不能为空' });
+    }
+    
+    // 构建搜索条件，搜索name、username、email、phone、skills等字段
+    const searchQuery = {
+      $or: [
+        { name: { $regex: keyword, $options: 'i' } },
+        { username: { $regex: keyword, $options: 'i' } },
+        { email: { $regex: keyword, $options: 'i' } },
+        { phone: { $regex: keyword, $options: 'i' } },
+        { skills: { $in: [new RegExp(keyword, 'i')] } }
+      ]
+    };
+    
+    // 执行搜索
+    const users = await User.find(searchQuery)
+      .select('-password_hash')
+      .limit(parseInt(limit));
+    
+    res.json(users);
+  } catch (error) {
+    console.error('搜索用户失败:', error.message);
     res.status(500).json({ message: '服务器错误', error: error.message });
   }
 });
@@ -808,11 +890,41 @@ app.post(`${apiPrefix}/ai/chat`, async (req, res) => {
   try {
     // 支持两种参数命名格式：驼峰式和下划线式
     const message = req.body.message;
-    const conversationId = req.body.conversationId || req.body.conversation_id;
+    let conversationId = req.body.conversationId || req.body.conversation_id;
     const userInfo = req.body.userInfo;
     
     if (!message) {
       return res.status(400).json({ message: '消息内容不能为空' });
+    }
+    
+    // 如果没有有效的conversationId，创建新的对话记录
+    let isNewConversation = false;
+    if (!conversationId || !mongoose.Types.ObjectId.isValid(conversationId)) {
+      try {
+        // 获取当前用户信息
+        const token = req.headers.authorization?.split(' ')[1];
+        if (token) {
+          // 解析JWT获取用户信息
+          const decoded = jwt.verify(token, process.env.JWT_SECRET);
+          const userId = decoded.sub;
+          const user = await User.findById(userId);
+          
+          // 创建新的对话记录
+          const newConversation = await Conversation.create({
+            shop_id: user?.shop_id || null,
+            customer_user_id: userId || null,
+            status: 'active',
+            last_message_at: new Date()
+          });
+          
+          conversationId = newConversation._id.toString();
+          isNewConversation = true;
+          console.log('创建了新的对话记录:', conversationId);
+        }
+      } catch (authError) {
+        console.error('创建新对话失败（认证错误）:', authError.message);
+        // 继续使用临时ID，不影响用户体验
+      }
     }
     
     // 保存用户消息到数据库
@@ -841,7 +953,11 @@ app.post(`${apiPrefix}/ai/chat`, async (req, res) => {
     
     res.json({
       success: true,
-      data: response
+      data: {
+        ...response,
+        conversation_id: conversationId,
+        is_new_conversation: isNewConversation
+      }
     });
   } catch (error) {
     console.error('AI聊天请求失败:', error.message);
@@ -1048,21 +1164,44 @@ app.post(`${apiPrefix}/conversations/with-history`, verifyToken, async (req, res
 // 获取对话列表
 app.get(`${apiPrefix}/conversations`, verifyToken, async (req, res) => {
   try {
-    const { page = 1, page_size = 20, status, with_last_message } = req.query;
+    const { page = 1, page_size = 20, status, with_last_message, customer_user_id } = req.query;
     
-    const query = { user_id: req.user.id };
+    // 根据用户角色构建不同的查询条件
+    let query;
+    if (req.user.role === 'shop_owner' || req.user.role === 'shop_employee') {
+      // 商家用户：可以查看所有属于该店铺的对话
+      query = { shop_id: req.user.shop_id };
+      
+      // 商家可以通过customer_user_id过滤特定用户的对话
+      if (customer_user_id) {
+        query.customer_user_id = customer_user_id;
+      }
+    } else {
+      // 普通用户：只能查看自己的对话
+      query = { user_id: req.user.id };
+    }
+    
     if (status) {
       query.status = status;
     }
     
     const total = await Conversation.countDocuments(query);
     const conversations = await Conversation.find(query)
+      .populate('category_id')
       .sort({ updated_at: -1 })
       .skip((page - 1) * page_size)
       .limit(parseInt(page_size));
     
+    // 将MongoDB的ObjectId转换为字符串
+    const formattedConversations = conversations.map(conversation => ({
+      ...conversation.toObject(),
+      id: conversation._id.toString(),
+      _id: conversation._id.toString(), // 同时转换_id字段
+      category_id: conversation.category_id ? conversation.category_id._id?.toString() || conversation.category_id : null
+    }));
+    
     res.json({
-      conversations,
+      conversations: formattedConversations,
       total,
       page: parseInt(page),
       page_size: parseInt(page_size)
@@ -1178,22 +1317,216 @@ app.get(`${apiPrefix}/conversations/:id`, verifyToken, async (req, res) => {
       conversation = await Conversation.findOne({ 
         _id: req.params.id,
         shop_id: req.user.shop_id 
-      });
+      }).populate('category_id');
     } else {
       // 普通用户：通过customer_user_id查找
+      conversation = await Conversation.findOne({ 
+        _id: req.params.id,
+        customer_user_id: req.user.id 
+      }).populate('category_id');
+    }
+
+    if (!conversation) {
+      return res.status(404).json({ message: '对话不存在' });
+    }
+    
+    // 将MongoDB的ObjectId转换为字符串
+    const formattedConversation = {
+      ...conversation.toObject(),
+      id: conversation._id.toString(),
+      _id: conversation._id.toString(), // 同时转换_id字段
+      category_id: conversation.category_id ? conversation.category_id._id?.toString() || conversation.category_id : null
+    };
+    
+    res.json(formattedConversation);
+  } catch (error) {
+    console.error('获取对话详情失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 分类相关API
+// 创建分类
+app.post(`${apiPrefix}/categories`, verifyToken, async (req, res) => {
+  try {
+    const { name, color, description } = req.body;
+    
+    if (!name) {
+      return res.status(400).json({ message: '分类名称是必填项' });
+    }
+    
+    const category = await Category.create({
+      name,
+      color: color || '#3f51b5',
+      description,
+      user_id: req.user.id
+    });
+    
+    res.status(201).json(category);
+  } catch (error) {
+    console.error('创建分类失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 获取分类列表
+app.get(`${apiPrefix}/categories`, verifyToken, async (req, res) => {
+  try {
+    const categories = await Category.find({ user_id: req.user.id })
+      .sort({ created_at: -1 });
+    
+    res.json(categories);
+  } catch (error) {
+    console.error('获取分类列表失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 更新分类
+app.put(`${apiPrefix}/categories/:id`, verifyToken, async (req, res) => {
+  try {
+    const { name, color, description } = req.body;
+    
+    // 检查分类是否存在且属于当前用户
+    const category = await Category.findOne({ 
+      _id: req.params.id,
+      user_id: req.user.id 
+    });
+    
+    if (!category) {
+      return res.status(404).json({ message: '分类不存在' });
+    }
+    
+    // 更新分类信息
+    if (name !== undefined) category.name = name;
+    if (color !== undefined) category.color = color;
+    if (description !== undefined) category.description = description;
+    
+    await category.save();
+    
+    res.json(category);
+  } catch (error) {
+    console.error('更新分类失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 删除分类
+app.delete(`${apiPrefix}/categories/:id`, verifyToken, async (req, res) => {
+  try {
+    // 检查分类是否存在且属于当前用户
+    const category = await Category.findOne({ 
+      _id: req.params.id,
+      user_id: req.user.id 
+    });
+    
+    if (!category) {
+      return res.status(404).json({ message: '分类不存在' });
+    }
+    
+    // 删除分类
+    await category.remove();
+    
+    // 清除使用该分类的会话
+    await Conversation.updateMany(
+      { category_id: req.params.id, customer_user_id: req.user.id },
+      { $unset: { category_id: 1 } }
+    );
+    
+    res.json({ message: '分类删除成功' });
+  } catch (error) {
+    console.error('删除分类失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 更新会话分类
+app.put(`${apiPrefix}/conversations/:id/category`, verifyToken, async (req, res) => {
+  try {
+    console.log('=== 更新会话分类请求 ===');
+    console.log('请求用户:', req.user);
+    console.log('会话ID:', req.params.id);
+    console.log('请求体:', req.body);
+    
+    const { category_id } = req.body;
+    
+    // 检查会话是否存在
+    let conversation;
+    if (req.user.role === 'shop_owner' || req.user.role === 'shop_employee') {
+      console.log('查询店铺用户的会话:', { 
+        _id: req.params.id,
+        shop_id: req.user.shop_id 
+      });
+      conversation = await Conversation.findOne({ 
+        _id: req.params.id,
+        shop_id: req.user.shop_id 
+      });
+    } else {
+      console.log('查询普通用户的会话:', { 
+        _id: req.params.id,
+        customer_user_id: req.user.id 
+      });
       conversation = await Conversation.findOne({ 
         _id: req.params.id,
         customer_user_id: req.user.id 
       });
     }
     
+    console.log('查询到的会话:', conversation);
+    
     if (!conversation) {
-      return res.status(404).json({ message: '对话不存在' });
+      return res.status(404).json({ message: '会话不存在' });
     }
     
-    res.json(conversation);
+    // 如果提供了分类ID且不为null，检查分类是否存在
+    if (category_id !== null && category_id !== undefined) {
+      let category;
+      
+      console.log('检查分类:', category_id, '用户ID:', req.user.id);
+      // 根据用户角色查询分类
+      if (req.user.role === 'shop_owner' || req.user.role === 'shop_employee') {
+        // 店铺用户的分类应该属于该用户
+        console.log('查询店铺用户的分类:', { 
+          _id: category_id,
+          user_id: req.user.id 
+        });
+        category = await Category.findOne({ 
+          _id: category_id,
+          user_id: req.user.id 
+        });
+      } else {
+        // 普通用户的分类应该属于该用户
+        console.log('查询普通用户的分类:', { 
+          _id: category_id,
+          user_id: req.user.id 
+        });
+        category = await Category.findOne({ 
+          _id: category_id,
+          user_id: req.user.id 
+        });
+      }
+      
+      console.log('查询到的分类:', category);
+      
+      if (!category) {
+        console.log('分类不存在或不属于当前用户');
+        return res.status(404).json({ message: '分类不存在' });
+      }
+      
+      conversation.category_id = category_id;
+      console.log('设置会话分类为:', category_id);
+    } else {
+      // 如果没有提供分类ID，清除会话分类
+      conversation.category_id = undefined;
+      console.log('清除会话分类');
+    }
+    
+    const updatedConversation = await conversation.save();
+    console.log('保存后的会话:', updatedConversation);
+    
+    res.json(updatedConversation);
   } catch (error) {
-    console.error('获取对话详情失败:', error.message);
+    console.error('更新会话分类失败:', error.message);
     res.status(500).json({ message: '服务器错误', error: error.message });
   }
 });
@@ -1319,6 +1652,11 @@ app.get(`${apiPrefix}/conversations/:conversationId/messages`, verifyToken, asyn
   try {
     const { conversationId } = req.params;
     const { limit = 20, offset = 0, sort_by = 'created_at', sort_order = 'asc' } = req.query;
+    
+    // 验证conversationId是否有效
+    if (!conversationId || conversationId === 'undefined') {
+      return res.status(400).json({ message: '无效的对话ID' });
+    }
     
     // 验证对话是否存在
     const conversation = await Conversation.findById(conversationId);
@@ -1880,8 +2218,13 @@ const broadcastMessage = async (conversationId, message) => {
 // 启动服务器
 const startServer = async () => {
   try {
-    // 连接数据库
-    await connectDB();
+    // 尝试连接数据库，但即使失败也继续启动服务器
+    try {
+      await connectDB();
+    } catch (dbError) {
+      console.error(`警告: MongoDB连接失败: ${dbError.message}`);
+      console.log('服务器将在没有数据库连接的情况下启动');
+    }
     
     // 初始化示例用户（仅在需要时取消注释）
     // await initSampleUsers();

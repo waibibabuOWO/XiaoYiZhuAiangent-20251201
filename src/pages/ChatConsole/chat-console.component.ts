@@ -143,6 +143,7 @@ export class ChatConsoleComponent implements OnInit {
       return;
     }
 
+    console.log('开始根据用户ID获取用户信息:', this.newConversationForm.userId);
     this.userService.getUserById(this.newConversationForm.userId).subscribe({
       next: (response) => {
         if (response && response.user) {
@@ -159,7 +160,12 @@ export class ChatConsoleComponent implements OnInit {
       },
       error: (error) => {
         console.error('获取用户信息失败:', error);
-        // 可以选择不显示错误，或者显示一个轻量级的提示
+        console.error('错误详情:', error.status, error.error?.message || error.message);
+        // 显示错误提示
+        this.notificationService.showError(
+          '获取用户信息失败',
+          '无法获取用户信息: ' + (error.error?.message || error.message)
+        );
       }
     });
   }
@@ -246,6 +252,7 @@ export class ChatConsoleComponent implements OnInit {
     // 使用正确的方式调用getConversationMessages
     this.conversationService.getConversationMessages(conversationId).subscribe({
       next: (messages: any[]) => {
+        // 保存原始消息
         this.messages = messages || [];
         this.scrollToBottom();
       },
@@ -288,9 +295,65 @@ export class ChatConsoleComponent implements OnInit {
     } else {
       sender = 'system';
     }
+    
+    // 处理JSON格式的消息内容
+    let displayContent = message.content;
+    try {
+      const parsedContent = JSON.parse(message.content);
+      
+      // 处理空数组情况
+      if (Array.isArray(parsedContent) && parsedContent.length === 0) {
+        displayContent = 'AI回复内容为空，请稍后重试。';
+      }
+      // 如果是time_capsule_recall类型的消息，解析data字段
+      else if (parsedContent.msg_type === 'time_capsule_recall') {
+        if (parsedContent.data) {
+          try {
+            // 尝试解析data字段的JSON内容
+            const dataContent = JSON.parse(parsedContent.data);
+            // 检查是否有wraped_text字段
+            if (dataContent.wraped_text) {
+              displayContent = dataContent.wraped_text;
+            }
+            // 检查是否有content字段
+            else if (dataContent.content) {
+              displayContent = dataContent.content;
+            }
+            // 检查是否有其他文本内容
+            else if (typeof dataContent === 'object') {
+              // 尝试提取有意义的文本
+              displayContent = Object.values(dataContent).join(' ');
+            }
+            // 如果是字符串
+            else {
+              displayContent = String(dataContent);
+            }
+          } catch (dataError) {
+            // 如果data字段解析失败，直接显示data内容
+            displayContent = parsedContent.data;
+          }
+        } else {
+          // 如果没有data字段，显示msg_type
+          displayContent = parsedContent.msg_type;
+        }
+      } 
+      // 可以添加其他类型消息的处理逻辑
+      else if (parsedContent.msg_type) {
+        displayContent = parsedContent.content || parsedContent.data || `${parsedContent.msg_type}: 内容为空`;
+      }
+      // 如果是普通JSON对象
+      else {
+        // 尝试提取有意义的文本内容
+        displayContent = parsedContent.content || JSON.stringify(parsedContent);
+      }
+    } catch (error) {
+      // 如果不是JSON格式，直接显示原始内容
+      displayContent = message.content;
+    }
+    
     return {
       id: message.id,
-      content: message.content,
+      content: displayContent,
       sender: sender,
       timestamp: new Date(message.created_at)
     };

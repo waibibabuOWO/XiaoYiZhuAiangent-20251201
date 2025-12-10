@@ -7,6 +7,7 @@ const Shop = require('./models/shop');
 const Product = require('./models/product');
 const Conversation = require('./models/conversation');
 const Message = require('./models/message');
+const Category = require('./models/category');
 
 // 加载环境变量
 dotenv.config();
@@ -14,10 +15,7 @@ dotenv.config();
 // 连接数据库
 async function connectDB() {
   try {
-    await mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/xiaoshou', {
-      useNewUrlParser: true,
-      useUnifiedTopology: true
-    });
+    await mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/xiaoshou');
     console.log('MongoDB 连接成功！');
   } catch (error) {
     console.error('MongoDB 连接失败:', error.message);
@@ -250,6 +248,30 @@ async function addSampleData() {
       }
     } else {
       console.log('示例对话已存在，跳过创建');
+    }
+
+    // 创建基础分类
+    const baseCategories = [
+      { name: '产品咨询', color: '#3f51b5', description: '关于产品的咨询' },
+      { name: '订单问题', color: '#4caf50', description: '关于订单的问题' },
+      { name: '售后服务', color: '#ff9800', description: '售后服务相关' },
+      { name: '技术支持', color: '#9c27b0', description: '技术支持相关' },
+      { name: '其他问题', color: '#607d8b', description: '其他类型的问题' }
+    ];
+
+    // 为每个商家用户添加基础分类
+    const shopUsers = await User.find({ role: 'shop_owner' });
+    for (const user of shopUsers) {
+      for (const categoryData of baseCategories) {
+        // 检查分类是否已存在
+        const existingCategory = await Category.findOne({ name: categoryData.name, user_id: user.id });
+        if (!existingCategory) {
+          await Category.create({
+            ...categoryData,
+            user_id: user.id
+          });
+        }
+      }
     }
 
     console.log('示例数据添加完成！');

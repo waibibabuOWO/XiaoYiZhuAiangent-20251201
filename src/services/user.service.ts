@@ -1,16 +1,19 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../environments/environment';
 import { User, NotificationSetting, PrivacySetting } from '../models/user.model';
+import { AuthService } from './auth.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class UserService {
   private baseUrl = `${environment.apiUrl}/api/users`;
+  private http = inject(HttpClient);
+  private authService = inject(AuthService);
 
-  constructor(private http: HttpClient) { }
+  constructor() { }
 
   /**
    * 获取用户个人信息
@@ -122,7 +125,9 @@ export class UserService {
    * @returns 用户信息
    */
   getUserById(id: string): Observable<{ user: User }> {
-    return this.http.get<{ user: User }>(`${this.baseUrl}/${id}`);
+    return this.http.get<{ user: User }>(`${this.baseUrl}/${id}`, {
+      headers: this.authService.getAuthHeaders()
+    });
   }
 }
 

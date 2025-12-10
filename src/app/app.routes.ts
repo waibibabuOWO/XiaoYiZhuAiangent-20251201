@@ -77,6 +77,11 @@ export const routes: Routes = [
         title: '在线咨询'
       },
       {
+        path: 'chat-history',
+        loadComponent: () => import('../pages/UserChatHistory/user-chat-history.component').then(m => m.UserChatHistoryComponent),
+        title: '聊天历史'
+      },
+      {
         path: 'orders',
         loadComponent: () => import('../pages/OrderList/order-list.component').then(m => m.OrderListComponent),
         title: '我的订单'
@@ -95,7 +100,13 @@ export const routes: Routes = [
         path: 'products/:id',
         loadComponent: () => import('../pages/ProductDetail/product-detail.component').then(m => m.ProductDetailComponent),
         title: '产品详情'
-      }
+      },
+      {
+        path: 'debug',
+        loadComponent: () => import('../pages/Debug/debug.component').then(m => m.DebugComponent),
+        title: '调试信息'
+      },
+
     ]
   },
   {

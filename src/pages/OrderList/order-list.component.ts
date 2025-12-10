@@ -57,7 +57,7 @@ export class OrderListComponent implements OnInit {
         created_at: '2025-12-03T08:30:00Z',
         updated_at: '2025-12-03T08:30:00Z',
         items: [
-          {            product_id: 'prod1',            product_name: '智能手表 Pro 系列',            product_image: '/assets/placeholder-80x80.svg',            quantity: 1,            unit_price: 299.00,            specs: [              { name: '颜色', value: '深空灰色' },              { name: '尺寸', value: '46mm' },              { name: '版本', value: 'GPS版' }            ]          }
+          {            product_id: 'prod1',            product_name: '智能手表 Pro 系列',            product_image: '/assets/smartwatch.svg',            quantity: 1,            unit_price: 299.00,            specs: [              { name: '颜色', value: '深空灰色' },              { name: '尺寸', value: '46mm' },              { name: '版本', value: 'GPS版' }            ]          }
         ],
         shipping_address: {
           name: '张三',
@@ -79,7 +79,7 @@ export class OrderListComponent implements OnInit {
         created_at: '2025-12-02T15:20:00Z',
         updated_at: '2025-12-02T15:20:00Z',
         items: [
-          {            product_id: 'prod2',            product_name: '无线蓝牙耳机 AirBuds',            product_image: '/assets/placeholder-80x80.svg',            quantity: 2,            unit_price: 299.00,            specs: [              { name: '颜色', value: '白色' },              { name: '版本', value: '标准续航版' }            ]          }
+          {            product_id: 'prod2',            product_name: '无线蓝牙耳机 AirBuds',            product_image: '/assets/wireless-headphones.svg',            quantity: 2,            unit_price: 299.00,            specs: [              { name: '颜色', value: '白色' },              { name: '版本', value: '标准续航版' }            ]          }
         ],
         shipping_address: {
           name: '李四',
@@ -190,5 +190,36 @@ export class OrderListComponent implements OnInit {
       case 'refunded': return 'status-cancelled';
       default: return '';
     }
+  }
+
+  // 复制商品信息到剪贴板
+  copyToClipboard(order: Order): void {
+    if (!order || !order.items || order.items.length === 0) {
+      return;
+    }
+
+    // 获取第一个商品信息
+    const item = order.items[0];
+    
+    // 构建要复制的文本内容
+    const productInfo = `商品名称：${item.product_name}
+价格：¥${this.formatPrice(item.unit_price)}
+数量：${item.quantity}
+规格：${item.specs ? item.specs.map(spec => `${spec.name}: ${spec.value}`).join(', ') : '无'}
+订单号：${order.id}
+订单状态：${this.getStatusText(order.status)}
+创建时间：${this.formatDate(order.created_at)}`;
+
+    // 使用 Clipboard API 复制文本
+    navigator.clipboard.writeText(productInfo)
+      .then(() => {
+        // 可以添加一个提示，告知用户复制成功
+        console.log('商品信息已复制到剪贴板');
+        // 简单的提示实现
+        alert('商品信息已复制到剪贴板');
+      })
+      .catch(err => {
+        console.error('复制失败:', err);
+      });
   }
 }

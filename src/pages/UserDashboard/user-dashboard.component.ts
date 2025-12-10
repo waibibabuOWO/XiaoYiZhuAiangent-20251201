@@ -56,6 +56,7 @@ export class UserDashboardComponent implements OnInit, AfterViewInit {
 
   menuItems = [
     { path: 'chat', icon: 'chat', label: '在线咨询' },
+    { path: 'chat-history', icon: 'history', label: '聊天历史' },
     { path: 'orders', icon: 'receipt', label: '我的订单' },
     { path: 'profile', icon: 'person', label: '个人信息' }
   ];

@@ -1,0 +1,153 @@
+.category-manager-container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+h3 {
+  margin-bottom: 20px;
+  font-size: 20px;
+  font-weight: 500;
+  color: #333;
+}
+
+h4 {
+  margin: 30px 0 15px 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: #666;
+}
+
+.create-category-section {
+  margin-bottom: 30px;
+}
+
+.create-category-card {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.form-row {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.name-input {
+  flex: 1;
+  min-width: 250px;
+}
+
+.color-selection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 200px;
+}
+
+.color-selection label {
+  font-size: 14px;
+  color: #666;
+  font-weight: 500;
+}
+
+.color-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.color-option {
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: all 0.2s;
+  
+  &:hover {
+    transform: scale(1.1);
+    border-color: #333;
+  }
+  
+  &.selected {
+    border-color: #333;
+    transform: scale(1.1);
+  }
+}
+
+.categories-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.category-card {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s;
+  
+  &:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.category-color {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+.category-card mat-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.no-categories {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 0;
+  text-align: center;
+  color: #999;
+  
+  mat-icon {
+    font-size: 48px;
+    margin-bottom: 15px;
+  }
+  
+  p {
+    margin: 0;
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  .category-manager-container {
+    padding: 10px;
+  }
+  
+  .form-row {
+    flex-direction: column;
+  }
+  
+  .name-input {
+    min-width: unset;
+    width: 100%;
+  }
+  
+  .color-selection {
+    min-width: unset;
+    width: 100%;
+  }
+  
+  .color-options {
+    justify-content: center;
+  }
+  
+  .categories-container {
+    grid-template-columns: 1fr;
+  }
+}

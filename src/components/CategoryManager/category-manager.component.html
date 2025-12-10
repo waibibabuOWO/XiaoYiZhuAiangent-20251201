@@ -1,0 +1,138 @@
+<div class="category-manager-container">
+  <h3>分类管理</h3>
+
+  <!-- 创建新分类 -->
+  <div class="create-category-section">
+    <mat-card class="create-category-card">
+      <mat-card-header>
+        <mat-card-title>创建新分类</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="name-input">
+            <mat-label>分类名称</mat-label>
+            <input 
+              matInput 
+              [(ngModel)]="newCategory.name" 
+              placeholder="输入分类名称"
+            >
+          </mat-form-field>
+
+          <div class="color-selection">
+            <label>选择颜色:</label>
+            <div class="color-options">
+              <div 
+                *ngFor="let color of availableColors" 
+                class="color-option"
+                [class.selected]="newCategory.color === color"
+                [style.backgroundColor]="color"
+                (click)="newCategory.color = color"
+              ></div>
+            </div>
+          </div>
+        </div>
+      </mat-card-content>
+      <mat-card-actions>
+        <button 
+          mat-raised-button 
+          color="primary" 
+          (click)="createCategory()"
+        >
+          创建分类
+        </button>
+      </mat-card-actions>
+    </mat-card>
+  </div>
+
+  <!-- 分类列表 -->
+  <div class="categories-list">
+    <h4>已创建的分类</h4>
+    <div class="categories-container">
+      <mat-card 
+        *ngFor="let category of categories" 
+        class="category-card"
+      >
+        <div *ngIf="!editingCategory || editingCategory.id !== category.id">
+          <mat-card-header>
+            <div 
+              mat-card-avatar 
+              class="category-color"
+              [style.backgroundColor]="category.color"
+            ></div>
+            <mat-card-title>{{ category.name }}</mat-card-title>
+            <mat-card-subtitle>{{ formatDate(category.created_at) }}</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-actions>
+            <button 
+              mat-icon-button 
+              color="primary"
+              (click)="startEditCategory(category)"
+            >
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button 
+              mat-icon-button 
+              color="warn"
+              (click)="deleteCategory(category.id)"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          </mat-card-actions>
+        </div>
+
+        <!-- 编辑分类表单 -->
+        <div *ngIf="editingCategory && editingCategory.id === category.id">
+          <mat-card-header>
+            <mat-card-title>编辑分类</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="form-row">
+              <mat-form-field appearance="outline" class="name-input">
+                <mat-label>分类名称</mat-label>
+                <input 
+                  matInput 
+                  [(ngModel)]="editForm.name" 
+                  placeholder="输入分类名称"
+                >
+              </mat-form-field>
+
+              <div class="color-selection">
+                <label>选择颜色:</label>
+                <div class="color-options">
+                  <div 
+                    *ngFor="let color of availableColors" 
+                    class="color-option"
+                    [class.selected]="editForm.color === color"
+                    [style.backgroundColor]="color"
+                    (click)="editForm.color = color"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          </mat-card-content>
+          <mat-card-actions>
+            <button 
+              mat-raised-button 
+              color="primary" 
+              (click)="updateCategory()"
+            >
+              保存
+            </button>
+            <button 
+              mat-button 
+              (click)="cancelEdit()"
+            >
+              取消
+            </button>
+          </mat-card-actions>
+        </div>
+      </mat-card>
+
+      <!-- 无分类提示 -->
+      <div *ngIf="categories.length === 0" class="no-categories">
+        <mat-icon>category</mat-icon>
+        <p>暂无分类，请创建第一个分类</p>
+      </div>
+    </div>
+  </div>
+</div>

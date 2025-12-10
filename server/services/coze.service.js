@@ -101,6 +101,31 @@ class CozeService {
         msg: response.data.msg || 'success'
       };
       
+      // 保存AI回复到数据库
+      try {
+        // 只有当conversationId是有效的ObjectId时才保存到数据库
+        if (conversationId && mongoose.Types.ObjectId.isValid(conversationId)) {
+          // 找到AI回复
+          const aiMessage = response.data.messages?.find(msg => msg.role === 'assistant');
+          if (aiMessage) {
+            await mongoose.model('Message').create({
+              conversation_id: conversationId,
+              content: aiMessage.content,
+              sender_type: 'ai',
+              sender_id: 'ai-bot',
+              sender_name: '智能客服',
+              content_type: 'text',
+              message_direction: 'outgoing',
+              message_type: 'automatic_reply'
+            });
+            console.log('AI回复已保存到数据库');
+          }
+        }
+      } catch (dbError) {
+        console.error('保存AI回复到数据库失败:', dbError.message);
+        // 保存失败不影响主要功能
+      }
+      
       return adjustedResponse;
     } catch (error) {
       console.error('Coze API 调用失败:', {
@@ -202,8 +227,20 @@ class CozeService {
       // 处理API响应，转换为预期的格式
       let messages = [];
       if (response.data && response.data.messages) {
-        // 如果API返回了messages数组，直接使用
-        messages = response.data.messages;
+        // 如果API返回了messages数组，检查是否为空
+        if (response.data.messages.length > 0) {
+          messages = response.data.messages;
+        } else {
+          // 如果messages数组为空，使用默认消息
+          messages = [
+            {
+              role: 'assistant',
+              content: '抱歉，我暂时无法回答您的问题，请稍后再试。',
+              message_id: `msg_${Date.now()}_assistant`,
+              created_at: Math.floor(Date.now() / 1000)
+            }
+          ];
+        }
       } else if (response.data && response.data.content) {
         // 如果API返回了单个content字段，转换为messages数组
         messages = [
@@ -231,6 +268,7 @@ class CozeService {
           }
         ];
       }
+      console.log('最终返回的messages:', messages);
       
       // 构建返回结果
       const result = {
