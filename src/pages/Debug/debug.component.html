@@ -1,0 +1,42 @@
+<div class="debug-container">
+  <h1>调试信息</h1>
+  
+  <div class="section">
+    <h2>认证状态</h2>
+    <div class="info-item">
+      <label>是否已登录:</label>
+      <span>{{ isAuthenticated ? '是' : '否' }}</span>
+    </div>
+    <div class="info-item">
+      <label>当前用户:</label>
+      <pre>{{ currentUser | json }}</pre>
+    </div>
+  </div>
+  
+  <div class="section">
+    <h2>本地存储</h2>
+    <div class="info-item">
+      <label>Auth Token:</label>
+      <pre>{{ authToken }}</pre>
+    </div>
+    <div class="info-item">
+      <label>User Info:</label>
+      <pre>{{ userInfo | json }}</pre>
+    </div>
+    <div class="info-item">
+      <label>Refresh Token:</label>
+      <pre>{{ refreshToken }}</pre>
+    </div>
+  </div>
+  
+  <div class="section">
+    <h2>测试 API 调用</h2>
+    <button (click)="testCategories()" class="test-button">测试获取分类</button>
+    <button (click)="testMessages()" class="test-button">测试获取消息</button>
+  </div>
+  
+  <div class="section">
+    <h2>API 响应</h2>
+    <pre>{{ apiResponse | json }}</pre>
+  </div>
+</div>
