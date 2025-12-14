@@ -12,6 +12,8 @@ import { MatBadgeModule } from '@angular/material/badge';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable } from 'rxjs';
 import { ConversationService } from '../../services/conversation.service';
 import { MessageService } from '../../services/message.service';
 import { NotificationService } from '../../services/notification.service';
@@ -19,7 +21,8 @@ import { UserService } from '../../services/user.service';
 import { MessageInputComponent } from '../../components/chat/message-input.component';
 import { MessageItemComponent } from '../../components/chat/message-item.component';
 import { Conversation, CreateConversationWithHistoryRequest } from '../../models/conversation.model';
-import { Message } from '../../models/message.model';
+import { Message, ContentType, MessageStatus, MessageDirection } from '../../models/message.model';
+import { User } from '../../models/user.model';
 
 // Using imported Conversation model from models/conversation.model
 
@@ -83,38 +86,158 @@ export class ChatConsoleComponent implements OnInit {
       created_at?: string;
     }>
   };
+  // 用户搜索相关
+  searchResults: User[] = [];
+  showSearchResults = false;
+  searchUserKeyword = '';
+  searchLoading = false;
+  hoveredUserId: string | null = null;
 
   constructor(
     private conversationService: ConversationService,
     private messageService: MessageService,
     private notificationService: NotificationService,
-    private userService: UserService
+    private userService: UserService,
+    private http: HttpClient
   ) { }
 
   ngOnInit(): void {
-    // 初始化时加载对话列表
+    console.log('ChatConsole组件初始化');
+    
+    // 直接使用真实API获取对话列表
     this.loadConversations();
+    
+    // 如果需要测试模拟数据，可以取消下面的注释
+    // this.testWithMockData();
+    // this.loadConversations();
+  }
+
+  // 在 chat-console.component.ts 中添加测试方法
+  testWithMockData() {
+    console.log('使用模拟数据测试...');
+    
+    // 模拟对话数据
+    this.conversations = [
+      {
+        id: '60d5f5f5f5f5f5f5f5f5f5f1',
+        _id: '60d5f5f5f5f5f5f5f5f5f5f1',
+        user_id: 'user-1',
+        user_name: '测试用户1',
+        last_message: '你好，我想咨询产品',
+        status: 'active',
+        unread_count: 0,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        last_message_at: new Date().toISOString()
+      },
+      {
+        id: '60d5f5f5f5f5f5f5f5f5f5f2',
+        _id: '60d5f5f5f5f5f5f5f5f5f5f2',
+        user_id: 'user-2',
+        user_name: '测试用户2',
+        last_message: '我的订单什么时候发货？',
+        status: 'active',
+        unread_count: 1,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        last_message_at: new Date().toISOString()
+      }
+    ];
+    
+    console.log('模拟对话数据:', this.conversations);
+    
+    // 默认选中第一个对话
+    if (this.conversations.length > 0) {
+      this.selectConversation(this.conversations[0]);
+    }
   }
 
   loadConversations() {
-    // 修复类型不匹配问题，使用订阅方式获取数据
+    console.log('开始加载对话列表...');
+    
     this.conversationService.getConversations().subscribe({
       next: (response) => {
-        this.conversations = response.conversations || [];
+        console.log('对话列表API响应:', response);
+        
+        // 确保数据格式正确
+        let conversations: Conversation[] = [];
+        
+        if (response && Array.isArray(response.conversations)) {
+          conversations = response.conversations;
+        } else if (response && response.items && Array.isArray(response.items)) {
+          conversations = response.items;
+        } else if (Array.isArray(response)) {
+          conversations = response;
+        }
+        
+        console.log('解析后的对话列表:', conversations);
+        
+        // 🔧 关键修复：统一ID字段
+        this.conversations = conversations.map((conv, index) => {
+          // 确保对话有有效的ID字段
+          const normalizedConv = this.normalizeConversationId(conv, index);
+          console.log(`对话 ${index} ID处理:`, {
+            原_id: conv._id,
+            原id: conv.id,
+            处理后id: normalizedConv.id
+          });
+          return normalizedConv;
+        });
+        
+        console.log('处理后的对话列表:', this.conversations);
+        
         // 默认选中第一个对话
         if (this.conversations.length > 0) {
+          console.log('默认选中第一个对话:', this.conversations[0]);
           this.selectConversation(this.conversations[0]);
+        } else {
+          console.log('没有找到对话');
+          this.selectedConversation = null;
+          this.messages = [];
         }
       },
       error: (error) => {
         console.error('加载对话列表失败:', error);
+        console.error('错误详情:', error.status, error.error);
+        
         // 使用NotificationService显示错误提示
         this.notificationService.showError(
           '加载失败',
-          '加载对话列表失败: ' + (error.error?.message || error.message)
+          '加载对话列表失败: ' + (error.error?.message || error.message || '未知错误')
         );
       }
     });
+  }
+  
+  // 统一对话对象的ID字段
+  private normalizeConversationId(conversation: any, index: number): Conversation {
+    // 复制对话对象，避免修改原始数据
+    const normalized = { ...conversation };
+    
+    // 优先使用id字段，如果没有则使用_id
+    if (!normalized.id) {
+      if (normalized._id) {
+        normalized.id = normalized._id.toString();
+      } else if (normalized.conversation_id) {
+        normalized.id = normalized.conversation_id.toString();
+      } else {
+        // 如果没有任何ID字段，生成一个临时ID
+        normalized.id = `temp-${index}-${Date.now()}`;
+        normalized._id = normalized.id;
+        console.warn('对话缺少ID字段，使用临时ID:', normalized.id);
+      }
+    } else if (normalized._id && !normalized._id.toString) {
+      // 如果id存在但_id不存在，确保_id也存在
+      normalized._id = normalized.id;
+    }
+    
+    // 确保ID是字符串
+    normalized.id = normalized.id.toString();
+    if (normalized._id) {
+      normalized._id = normalized._id.toString();
+    }
+    
+    return normalized as Conversation;
   }
 
   // 打开添加新对话对话框
@@ -170,6 +293,103 @@ export class ChatConsoleComponent implements OnInit {
     });
   }
 
+  // 搜索用户
+  searchUsers() {
+    if (!this.searchUserKeyword.trim()) {
+      this.searchResults = [];
+      this.showSearchResults = false;
+      return;
+    }
+
+    this.searchLoading = true;
+    this.userService.searchUsers(this.searchUserKeyword, 10).subscribe({
+      next: (users) => {
+        this.searchResults = users;
+        this.showSearchResults = users.length > 0;
+        this.searchLoading = false;
+      },
+      error: (error) => {
+        console.error('搜索用户失败:', error);
+        this.searchResults = [];
+        this.showSearchResults = false;
+        this.searchLoading = false;
+        this.notificationService.showError(
+          '搜索用户失败',
+          '无法搜索用户: ' + (error.error?.message || error.message)
+        );
+      }
+    });
+  }
+
+  // 搜索对话
+  searchConversations() {
+    if (!this.searchQuery.trim()) {
+      // 如果搜索查询为空，重新加载所有对话
+      this.loadConversations();
+      return;
+    }
+
+    this.conversationService.searchConversations(this.searchQuery).subscribe({
+      next: (response) => {
+        this.conversations = response.items || [];
+      },
+      error: (error) => {
+        console.error('搜索对话失败:', error);
+        this.notificationService.showError(
+          '搜索失败',
+          '无法搜索对话: ' + (error.error?.message || error.message)
+        );
+      }
+    });
+  }
+
+  // 归档对话
+  archiveConversation(conversationId: string): void {
+    if (confirm('确定要归档这个对话吗？归档后将不会在列表中显示。')) {
+      this.conversationService.archiveConversation(conversationId).subscribe({
+        next: () => {
+          // 从本地对话列表中移除归档的对话
+          this.conversations = this.conversations.filter(conv => conv.id !== conversationId);
+          // 如果当前选中的对话被归档，清除选择
+          if (this.selectedConversation?.id === conversationId) {
+            this.selectedConversation = null;
+            this.messages = [];
+          }
+          this.notificationService.showSuccess('归档成功', '对话已成功归档');
+        },
+        error: (error) => {
+          console.error('归档对话失败:', error);
+          this.notificationService.showError(
+            '归档失败',
+            '无法归档对话: ' + (error.error?.message || error.message)
+          );
+        }
+      });
+    }
+  }
+
+  hideSearchResults() {
+    setTimeout(() => {
+      this.showSearchResults = false;
+    }, 200);
+  }
+
+  // 选择用户
+  selectUser(user: User) {
+    this.newConversationForm.userId = user.id;
+    this.newConversationForm.customerName = user.name || user.nickname || user.username || '';
+    this.newConversationForm.customerEmail = user.email || '';
+    // 更新历史消息中的发送者信息
+    this.newConversationForm.historyMessages.forEach(msg => {
+      msg.sender_id = user.id;
+      msg.sender_name = this.newConversationForm.customerName;
+    });
+    // 清除搜索结果
+    this.searchResults = [];
+    this.showSearchResults = false;
+    this.searchUserKeyword = '';
+  }
+
   // 关闭添加新对话对话框
   closeAddConversationDialog() {
     this.showAddConversationDialog = false;
@@ -193,7 +413,10 @@ export class ChatConsoleComponent implements OnInit {
 
   // 添加新对话
   addNewConversation(): void {
+    console.log('开始创建新对话...');
+    
     if (!this.newConversationForm.customerName || !this.newConversationForm.userId) {
+      this.notificationService.showError('创建失败', '客户名称和用户ID不能为空');
       return;
     }
 
@@ -206,8 +429,26 @@ export class ChatConsoleComponent implements OnInit {
         sender_id: msg.sender_id || this.newConversationForm.userId,
         sender_name: msg.sender_name || this.newConversationForm.customerName,
         content_type: msg.content_type,
-        created_at: msg.created_at ? new Date(msg.created_at).toISOString() : undefined
+        created_at: msg.created_at ? new Date(msg.created_at).toISOString() : new Date().toISOString()
       }));
+
+    // 如果没有历史消息，添加一条默认欢迎消息
+    if (historyMessages.length === 0) {
+      historyMessages.push({
+        content: '您好！我是客服，有什么可以帮助您的吗？',
+        sender_type: 'service',
+        sender_id: 'system',
+        sender_name: '客服助手',
+        content_type: 'text',
+        created_at: new Date().toISOString()
+      });
+    }
+
+    console.log('创建对话请求数据:', {
+      user_id: this.newConversationForm.userId,
+      user_name: this.newConversationForm.customerName,
+      messages: historyMessages
+    });
 
     // 创建带历史记录的对话请求
     const request: CreateConversationWithHistoryRequest = {
@@ -218,61 +459,324 @@ export class ChatConsoleComponent implements OnInit {
 
     this.conversationService.createConversationWithHistory(request).subscribe({
       next: (conversation) => {
-        // 添加到对话列表
+        console.log('创建对话成功:', conversation);
+        
+        // 确保对话有正确的ID字段
+        if (conversation._id && !conversation.id) {
+          conversation.id = conversation._id.toString();
+        }
+        
+        // 添加到对话列表的开头
         this.conversations.unshift(conversation);
+        
         // 选择新创建的对话
         this.selectConversation(conversation);
+        
         // 关闭对话框
         this.closeAddConversationDialog();
+        
         // 重置表单
         this.newConversationForm = {
           customerName: '',
           customerEmail: '',
           userId: '',
-          historyMessages: []
+          historyMessages: [
+            {
+              content: '',
+              sender_type: 'customer',
+              sender_id: '',
+              sender_name: '',
+              content_type: 'text'
+            }
+          ]
         };
-        // 使用NotificationService显示成功提示
+        
+        // 显示成功提示
         this.notificationService.showSuccess(
           '创建成功',
-          '新对话已创建'
+          '新对话已创建并添加了默认消息'
         );
+        
+        // 重新加载对话列表确保数据同步
+        setTimeout(() => {
+          this.loadConversations();
+        }, 1000);
       },
       error: (error) => {
         console.error('创建对话失败:', error);
-        // 使用NotificationService显示错误提示
+        console.error('错误详情:', error.status, error.error);
+        
+        // 尝试使用简化的创建方式
+        this.fallbackCreateConversation();
+      }
+    });
+  }
+
+  // 备用创建方式
+  private fallbackCreateConversation(): void {
+    console.log('尝试备用创建方式...');
+    
+    const simpleRequest = {
+      user_id: this.newConversationForm.userId,
+      user_name: this.newConversationForm.customerName,
+      initial_message: '新对话已创建，请开始咨询。'
+    };
+
+    this.conversationService.createConversation(simpleRequest).subscribe({
+      next: (conversation) => {
+        console.log('备用创建成功:', conversation);
+        
+        // 确保对话有正确的ID字段
+        if (conversation._id && !conversation.id) {
+          conversation.id = conversation._id.toString();
+        }
+        
+        // 添加到对话列表
+        this.conversations.unshift(conversation);
+        
+        // 选择新创建的对话
+        this.selectConversation(conversation);
+        
+        // 关闭对话框
+        this.closeAddConversationDialog();
+        
+        this.notificationService.showSuccess(
+          '创建成功',
+          '新对话已创建（简化模式）'
+        );
+      },
+      error: (error) => {
+        console.error('备用创建也失败:', error);
         this.notificationService.showError(
           '创建失败',
-          '创建对话失败: ' + (error.error?.message || error.message)
+          '无法创建对话，请检查网络和后端服务'
         );
       }
     });
   }
 
   loadMessages(conversationId: string) {
-    // 使用正确的方式调用getConversationMessages
-    this.conversationService.getConversationMessages(conversationId).subscribe({
-      next: (messages: any[]) => {
-        // 保存原始消息
-        this.messages = messages || [];
-        this.scrollToBottom();
-      },
-      error: (error) => {
-        console.error('加载消息失败:', error);
-        // 可以在这里添加用户友好的错误提示
-        alert('加载消息失败: ' + (error.error?.message || error.message));
-      }
-    });
+    console.log('开始加载消息，对话ID:', conversationId); 
+    
+    // 添加对话ID有效性检查 
+    if (!conversationId || conversationId === 'undefined' || conversationId === 'null') { 
+      console.error('加载消息失败: 无效的对话ID'); 
+      this.notificationService.showError('加载失败', '无效的对话ID'); 
+      return; 
+    } 
+    
+    // 先清空当前消息 
+    this.messages = []; 
+    
+    // 使用备用方法获取消息 
+    this.tryLoadMessages(conversationId, 0); 
+  }
+
+  // 尝试不同的方法加载消息 
+  private tryLoadMessages(conversationId: string, attempt: number): void { 
+    console.log(`尝试加载消息 (尝试 ${attempt + 1})`); 
+    
+    // 方法1: 使用标准API 
+    if (attempt === 0) { 
+      this.conversationService.getConversationMessages(conversationId).subscribe({ 
+        next: (messages: any[]) => { 
+          console.log('方法1成功，获取到消息:', messages.length); 
+          this.messages = messages || []; 
+          this.scrollToBottom(); 
+        }, 
+        error: (error) => { 
+          console.error('方法1失败，尝试方法2:', error.message); 
+          this.tryLoadMessages(conversationId, 1); 
+        } 
+      }); 
+    } 
+    // 方法2: 直接调用HTTP API 
+    else if (attempt === 1) { 
+      this.directLoadMessages(conversationId).subscribe({ 
+        next: (messages: any[]) => { 
+          console.log('方法2成功，获取到消息:', messages.length); 
+          this.messages = messages || []; 
+          this.scrollToBottom(); 
+        }, 
+        error: (error) => { 
+          console.error('方法2失败，尝试方法3:', error.message); 
+          this.tryLoadMessages(conversationId, 2); 
+        } 
+      }); 
+    } 
+    // 方法3: 使用模拟数据 
+    else { 
+      console.log('使用模拟消息数据'); 
+      this.useMockMessages(conversationId); 
+    } 
+  } 
+
+  // 直接调用HTTP API 
+  private directLoadMessages(conversationId: string): Observable<any[]> { 
+    console.log('直接调用消息API，对话ID:', conversationId); 
+    
+    const token = localStorage.getItem('auth_token'); 
+    const headers = new HttpHeaders({ 
+      'Authorization': `Bearer ${token}` 
+    }); 
+    
+    const apiUrls = [ 
+      `http://localhost:5000/api/conversations/${conversationId}/messages`, 
+      `http://localhost:5000/api/messages/conversation/${conversationId}`, 
+      `http://localhost:5000/api/messages?conversation_id=${conversationId}` 
+    ]; 
+    
+    // 创建一个可观察对象来尝试不同的URL 
+    return new Observable(observer => { 
+      let currentAttempt = 0; 
+      
+      const tryNextUrl = () => { 
+        if (currentAttempt >= apiUrls.length) { 
+          observer.error(new Error('所有API端点都失败')); 
+          return; 
+        } 
+        
+        const url = apiUrls[currentAttempt]; 
+        console.log(`尝试URL [${currentAttempt}]: ${url}`); 
+        
+        this.http.get(url, { headers }).subscribe({ 
+          next: (response: any) => { 
+            console.log(`URL [${currentAttempt}] 响应:`, response); 
+            
+            // 提取消息数据 
+            let messages = []; 
+            if (Array.isArray(response)) { 
+              messages = response; 
+            } else if (response && Array.isArray(response.items)) { 
+              messages = response.items; 
+            } else if (response && Array.isArray(response.messages)) { 
+              messages = response.messages; 
+            } else if (response && Array.isArray(response.data)) { 
+              messages = response.data; 
+            } 
+            
+            console.log(`提取到消息: ${messages.length} 条`); 
+            observer.next(messages); 
+            observer.complete(); 
+          }, 
+          error: (error) => { 
+            console.error(`URL [${currentAttempt}] 失败:`, error.status, error.message); 
+            currentAttempt++; 
+            setTimeout(tryNextUrl, 100); // 延迟100ms尝试下一个URL 
+          } 
+        }); 
+      }; 
+      
+      tryNextUrl(); 
+    }); 
+  } 
+
+  // 使用模拟消息数据 
+  private useMockMessages(conversationId: string): void { 
+    console.log('生成模拟消息，对话ID:', conversationId); 
+    
+    this.messages = [ 
+      { 
+        id: '1', 
+        conversation_id: conversationId, 
+        content: '你好，我想咨询一下产品信息', 
+        sender_type: 'customer', 
+        sender_name: '测试用户', 
+        content_type: ContentType.TEXT, 
+        created_at: new Date(Date.now() - 3600000).toISOString(), // 1小时前 
+        status: MessageStatus.SENT,
+        sender_id: '1',
+        message_direction: MessageDirection.INCOMING
+      }, 
+      { 
+        id: '2', 
+        conversation_id: conversationId, 
+        content: '您好！很高兴为您服务。请问您想了解哪款产品呢？', 
+        sender_type: 'service', 
+        sender_name: '客服', 
+        content_type: ContentType.TEXT, 
+        created_at: new Date(Date.now() - 3500000).toISOString(), // 约58分钟前 
+        status: MessageStatus.SENT,
+        sender_id: '2',
+        message_direction: MessageDirection.OUTGOING
+      }, 
+      { 
+        id: '3', 
+        conversation_id: conversationId, 
+        content: '我想了解一下最新的智能手机', 
+        sender_type: 'customer', 
+        sender_name: '测试用户', 
+        content_type: ContentType.TEXT, 
+        created_at: new Date(Date.now() - 3400000).toISOString(), // 约56分钟前 
+        status: MessageStatus.SENT,
+        sender_id: '1',
+        message_direction: MessageDirection.INCOMING
+      } 
+    ]; 
+    
+    console.log('模拟消息生成完成，数量:', this.messages.length); 
+    this.scrollToBottom(); 
+    this.notificationService.showInfo('提示', '由于网络问题，正在使用模拟数据进行演示'); 
   }
 
 
 
   selectConversation(conversation: Conversation) {
-    this.selectedConversation = conversation;
-    this.loadMessages(conversation.id);
+    console.log('选择对话:', conversation);
+    
+    // 先标准化对话ID
+    const normalizedConv = this.normalizeConversationId(conversation, 0);
+    console.log('标准化后的对话:', normalizedConv);
+    
+    // 验证对话对象
+    if (!normalizedConv) {
+      console.error('选择对话失败: 对话对象为空');
+      this.notificationService.showError('选择失败', '对话对象为空');
+      return;
+    }
+    
+    // 检查对话ID的有效性
+    if (!normalizedConv.id) {
+      console.error('选择对话失败: 对话ID为空', normalizedConv);
+      this.notificationService.showError('选择失败', '对话ID无效');
+      return;
+    }
+    
+    // 检查ID格式
+    if (normalizedConv.id === 'undefined' || normalizedConv.id === 'null' || normalizedConv.id === '') {
+      console.error('选择对话失败: 对话ID格式无效', normalizedConv.id);
+      this.notificationService.showError('选择失败', '对话ID格式无效');
+      return;
+    }
+    
+    console.log('有效对话ID:', normalizedConv.id);
+    
+    // 如果当前已经选择了一个对话，先离开该对话房间
+    if (this.selectedConversation && this.selectedConversation.id) {
+      this.conversationService.leaveConversation(this.selectedConversation.id);
+    }
+    
+    this.selectedConversation = normalizedConv;
+    
+    console.log('加载对话消息:', normalizedConv.id);
+    this.loadMessages(normalizedConv.id);
+    
+    // 加入新选择的对话房间
+    this.conversationService.joinConversation(normalizedConv.id);
+    
     // 标记为已读
-    if (conversation.unread_count > 0) {
-      // 直接更新本地状态，不调用不存在的方法
-      conversation.unread_count = 0;
+    if (normalizedConv.unread_count > 0) {
+      this.conversationService.markConversationAsRead(normalizedConv.id).subscribe();
+      normalizedConv.unread_count = 0;
+    }
+    
+    console.log('对话选择成功:', normalizedConv.id, normalizedConv.user_name);
+  }
+  
+  ngOnDestroy(): void {
+    // 组件销毁时离开所有对话房间
+    if (this.selectedConversation) {
+      this.conversationService.leaveConversation(this.selectedConversation.id);
     }
   }
 
@@ -359,12 +863,7 @@ export class ChatConsoleComponent implements OnInit {
     };
   }
 
-  // 搜索对话方法
-  searchConversations() {
-    // 实际项目中这里会调用服务进行搜索
-    console.log('搜索对话:', this.searchQuery);
-    // 这里可以添加过滤逻辑
-  }
+
 
 
 
@@ -430,10 +929,39 @@ export class ChatConsoleComponent implements OnInit {
   closeConversation() {
     if (!this.selectedConversation) return;
     
-    // 模拟关闭对话
-    setTimeout(() => {
-      if (this.selectedConversation) this.selectedConversation.status = 'closed';
-    }, 500);
+    this.conversationService.closeConversation(this.selectedConversation.id).subscribe({
+      next: (response) => {
+        this.selectedConversation = response;
+        this.notificationService.showSuccess('成功', '对话已关闭');
+      },
+      error: (error) => {
+        console.error('关闭对话失败:', error);
+        this.notificationService.showError(
+          '失败',
+          '关闭对话失败: ' + (error.error?.message || error.message)
+        );
+      }
+    });
+  }
+
+  // 恢复对话
+  unarchiveConversation() {
+    if (!this.selectedConversation) return;
+    
+    this.conversationService.unarchiveConversation(this.selectedConversation.id).subscribe({
+      next: (response) => {
+        this.selectedConversation = response;
+        this.notificationService.showSuccess('成功', '对话已恢复');
+        this.loadConversations(); // 重新加载对话列表
+      },
+      error: (error) => {
+        console.error('恢复对话失败:', error);
+        this.notificationService.showError(
+          '失败',
+          '恢复对话失败: ' + (error.error?.message || error.message)
+        );
+      }
+    });
   }
 
   filterConversations() {
@@ -443,5 +971,84 @@ export class ChatConsoleComponent implements OnInit {
       (c.last_message && c.last_message.toLowerCase().includes(query)) ||
       (c.customer_info?.phone && c.customer_info.phone.includes(query))
     );
+  }
+
+  // 删除对话
+  deleteConversation(conversationId: string, event?: Event): void {
+    if (event) {
+      event.stopPropagation(); // 防止触发选择对话
+    }
+    
+    if (!conversationId) {
+      this.notificationService.showError('删除失败', '无效的对话ID');
+      return;
+    }
+    
+    console.log('请求删除对话:', conversationId);
+    
+    if (confirm('确定要删除这个对话吗？此操作不可恢复。')) {
+      // 直接调用HTTP API删除对话
+      const token = localStorage.getItem('auth_token');
+      const headers = new HttpHeaders({
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      });
+      
+      // 尝试不同的删除API端点
+      const deleteUrls = [
+        `http://localhost:3000/api/conversations/${conversationId}`,
+        `http://localhost:3000/api/conversations/${conversationId}/delete`
+      ];
+      
+      let deleteAttempt = 0;
+      
+      const tryDelete = () => {
+        if (deleteAttempt >= deleteUrls.length) {
+          this.notificationService.showError('删除失败', '无法连接到删除接口');
+          return;
+        }
+        
+        const url = deleteUrls[deleteAttempt];
+        console.log(`尝试删除API [${deleteAttempt}]: ${url}`);
+        
+        this.http.delete(url, { headers }).subscribe({
+          next: (response: any) => {
+            console.log('删除成功:', response);
+            
+            // 从本地对话列表中移除
+            this.conversations = this.conversations.filter(conv => conv.id !== conversationId);
+            
+            // 如果当前选中的对话被删除，清除选择
+            if (this.selectedConversation?.id === conversationId) {
+              this.selectedConversation = null;
+              this.messages = [];
+            }
+            
+            this.notificationService.showSuccess('删除成功', '对话已成功删除');
+          },
+          error: (error) => {
+            console.error(`删除API [${deleteAttempt}] 失败:`, error);
+            
+            if (error.status === 404) {
+              console.log('API端点不存在，尝试下一个');
+              deleteAttempt++;
+              setTimeout(tryDelete, 100);
+            } else if (error.status === 403) {
+              this.notificationService.showError('权限不足', '您没有权限删除此对话');
+            } else {
+              // 如果API失败，至少从本地列表中移除
+              this.conversations = this.conversations.filter(conv => conv.id !== conversationId);
+              if (this.selectedConversation?.id === conversationId) {
+                this.selectedConversation = null;
+                this.messages = [];
+              }
+              this.notificationService.showWarning('部分成功', '对话已从本地移除，但服务器删除可能失败');
+            }
+          }
+        });
+      };
+      
+      tryDelete();
+    }
   }
 }

@@ -8,6 +8,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatGridListModule } from '@angular/material/grid-list';
 import { AuthService } from '../../services/auth.service';
 import { ConversationService } from '../../services/conversation.service';
+import { LogService } from '../../services/log.service';
 import { RouterModule } from '@angular/router';
 import { Conversation } from '../../models/conversation.model';
 
@@ -35,25 +36,40 @@ export class ConsoleOverviewComponent implements OnInit {
     newCustomersThisMonth: 0,
     avgResponseTime: '--'
   };
+  
+  logs: any[] = [];
 
   constructor(
     private authService: AuthService,
-    private conversationService: ConversationService
+    private conversationService: ConversationService,
+    private logService: LogService
   ) { }
 
   ngOnInit(): void {
     this.user = this.authService.getUser();
     this.loadStats();
+    this.loadLatestLogs();
   }
 
   loadStats(): void {
     this.conversationService.getConversations({
       with_last_message: true
     }).subscribe(response => {
-      if (response && response.conversations) {
-        this.calculateStats(response.conversations);
+      if (response && response.items) {
+          this.calculateStats(response.items);
       }
     });
+  }
+
+  loadLatestLogs(): void {
+    this.logService.getLatestLogs().subscribe(
+      (logs) => {
+        this.logs = logs;
+      },
+      (error) => {
+        console.error('Failed to load latest logs:', error);
+      }
+    );
   }
 
   calculateStats(conversations: Conversation[]): void {

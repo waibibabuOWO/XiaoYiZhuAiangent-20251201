@@ -24,6 +24,22 @@
             <div class="stat-label">平均响应时间</div>
           </div>
         </div>
+        
+        <!-- 最新日志部分 -->
+        <div class="logs-section">
+          <h3>最新日志</h3>
+          <div class="logs-list">
+            <div *ngFor="let log of logs" class="log-item">
+              <div class="log-time">{{ log.created_at | date:'yyyy-MM-dd HH:mm:ss' }}</div>
+              <div class="log-content">
+                <span class="log-user">{{ log.user_name }}</span>
+                <span class="log-action">{{ log.action }}</span>
+                <span class="log-details">{{ log.details?.description || '' }}</span>
+              </div>
+            </div>
+            <div *ngIf="logs.length === 0" class="no-logs">暂无日志记录</div>
+          </div>
+        </div>
       </mat-card-content>
     </mat-card>
   </div>

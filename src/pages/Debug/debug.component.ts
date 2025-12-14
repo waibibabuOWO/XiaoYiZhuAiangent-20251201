@@ -67,24 +67,36 @@ export class DebugComponent implements OnInit {
 
   testMessages(): void {
     const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
-    // 使用一个示例会话ID，实际使用时需要替换
-    const conversationId = '66c5b4b4543c872369317b29';
+    // 使用从后端日志中获取的有效会话ID
+    const conversationId = '693a50ae848e59a9e59f0be5';
     
     if (!token) {
       this.apiResponse = { error: '没有找到认证token' };
       return;
     }
 
-    this.http.get(`${environment.apiUrl}/api/conversations/${conversationId}/messages`, {
+    // 定义API响应类型
+    interface ApiResponse {
+      items: any[];
+      [key: string]: any;
+    }
+
+    this.http.get<ApiResponse>(`${environment.apiUrl}/api/conversations/${conversationId}/messages`, {
       headers: {
         'Authorization': `Bearer ${token}`
       }
     }).subscribe(
       (response) => {
         this.apiResponse = { success: true, data: response };
+        console.log('获取消息成功，响应格式:', Object.keys(response));
+        console.log('消息数量:', response.items?.length || 0);
+        console.log('完整响应:', JSON.stringify(response, null, 2));
       },
       (error) => {
         this.apiResponse = { success: false, error: error };
+        console.error('获取消息失败:', error);
+        console.error('错误状态码:', error.status);
+        console.error('错误详情:', error.error);
       }
     );
   }

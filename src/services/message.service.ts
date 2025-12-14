@@ -15,6 +15,7 @@ export interface MessageSendRequest {
   content_type?: 'text' | 'image' | 'file' | 'system';
   sender_id?: string;
   metadata?: any;
+  ai_metadata?: any;
 }
 
 export interface MessageListRequest {
@@ -162,7 +163,7 @@ export class MessageService {
    * 获取消息列表
    * @param request 消息列表请求参数
    */
-  getMessageList(request: MessageListRequest): Observable<MessageListResponse> {
+  getMessageList(request: MessageListRequest & { include_archived?: boolean }): Observable<MessageListResponse> {
     let params = new HttpParams();
     
     if (request.conversation_id) {
@@ -191,6 +192,9 @@ export class MessageService {
     }
     if (request.sort_order) {
       params = params.set('sort_order', request.sort_order);
+    }
+    if (request.include_archived !== undefined) {
+      params = params.set('include_archived', request.include_archived.toString());
     }
 
     return this.http.get<MessageListResponse>(`${this.baseUrl}`, {

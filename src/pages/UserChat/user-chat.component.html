@@ -1,6 +1,9 @@
 <div class="user-chat-container">
   <div class="chat-header">
     <div class="header-left">
+      <button mat-icon-button (click)="goBack()" class="back-button">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
       <div class="conversation-info">
         <h2>{{ conversation?.title || '在线咨询' }}</h2>
         <div class="conversation-meta">
@@ -60,7 +63,7 @@
             <mat-select [(value)]="selectedCategory" (selectionChange)="assignCategory()">
               <mat-option value="none">无分类</mat-option>
               <mat-option *ngFor="let category of categories" [value]="category.id">
-                <span [style.color]="category.color">{{ category.name }}</span>
+                {{ category.name }}
               </mat-option>
             </mat-select>
           </mat-form-field>

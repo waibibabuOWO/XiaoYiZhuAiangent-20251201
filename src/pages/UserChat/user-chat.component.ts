@@ -61,6 +61,7 @@ export class UserChatComponent implements OnInit, AfterViewInit, OnDestroy {
   // 保存状态相关
   savingStatus: 'saved' | 'saving' | 'failed' | 'not-saved' = 'not-saved';
   lastSavedTime: Date | null = null;
+  showSaveSuccess: boolean = false;
   
   constructor(
     private messageService: MessageService,
@@ -90,6 +91,9 @@ export class UserChatComponent implements OnInit, AfterViewInit, OnDestroy {
       this.loadDefaultMessages();
     }
     this.loadCategories();
+    
+    // 检查是否有订单信息需要加载到聊天输入框
+    this.loadOrderInfo();
   }
 
   private loadDefaultMessages(): void {
@@ -118,9 +122,11 @@ export class UserChatComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private loadConversationMessages(conversationId: string): void {
+    console.log('开始加载会话消息，会话ID:', conversationId);
     // 从会话服务加载消息
     this.conversationService.getConversationMessages(conversationId).subscribe(
       (messages) => {
+        console.log('成功加载会话消息:', messages);
         this.messages = messages;
         this.scrollToBottom();
       },
@@ -128,8 +134,8 @@ export class UserChatComponent implements OnInit, AfterViewInit, OnDestroy {
         console.error('加载会话消息失败:', error);
         // 加载失败时显示空消息列表，而不是默认消息
         this.messages = [];
-        // 可以在这里添加错误提示
-        // this.errorMessage = '加载聊天记录失败，请刷新页面重试';
+        // 显示加载失败提示
+        this.error = '加载聊天记录失败，请刷新页面重试';
       }
     );
   }
@@ -201,6 +207,7 @@ export class UserChatComponent implements OnInit, AfterViewInit, OnDestroy {
         // 更新保存状态为已保存
         this.savingStatus = 'saved';
         this.lastSavedTime = new Date();
+        this.showSaveSuccess = true;
         
         // 显示保存成功的提示
         this.snackBar.open('对话已保存', '关闭', {
@@ -208,6 +215,11 @@ export class UserChatComponent implements OnInit, AfterViewInit, OnDestroy {
           verticalPosition: 'bottom',
           horizontalPosition: 'center'
         });
+        
+        // 3秒后隐藏成功提示
+        setTimeout(() => {
+          this.showSaveSuccess = false;
+        }, 3000);
         
         // 检查是否需要轮询
         if (data.data && data.data.data && data.data.data.status === 'in_progress' && data.data.data.id) {
@@ -320,11 +332,15 @@ export class UserChatComponent implements OnInit, AfterViewInit, OnDestroy {
             else if (result && result.content) {
               aiMessage = result.content;
             }
-            // 格式3: messages数组格式
-            else if (result && result.data && result.data.messages) {
-              const messages = result.data.messages;
+            // 格式3: messages数组格式 (来自轮询结果)
+            else if (result && result.messages) {
+              const messages = result.messages;
               if (messages.length > 0) {
-                if (typeof messages[0] === 'string') {
+                // 寻找assistant角色的消息
+                const assistantMessage = messages.find((msg: { role: string; content?: string }) => msg.role === 'assistant');
+                if (assistantMessage && assistantMessage.content) {
+                  aiMessage = assistantMessage.content;
+                } else if (typeof messages[0] === 'string') {
                   aiMessage = messages[0];
                 } else if (messages[0].content) {
                   aiMessage = messages[0].content;
@@ -334,17 +350,6 @@ export class UserChatComponent implements OnInit, AfterViewInit, OnDestroy {
             // 格式4: Coze API标准响应格式
             else if (result && result.choices && result.choices.length > 0) {
               aiMessage = result.choices[0].message?.content;
-            }
-            // 格式5: 轮询返回的messages格式
-            else if (result && result.messages) {
-              const messages = result.messages;
-              if (messages.length > 0) {
-                if (typeof messages[0] === 'string') {
-                  aiMessage = messages[0];
-                } else if (messages[0].content) {
-                  aiMessage = messages[0].content;
-                }
-              }
             }
             
             if (aiMessage) {
@@ -518,6 +523,26 @@ export class UserChatComponent implements OnInit, AfterViewInit, OnDestroy {
           this.snackBar.open('分类分配失败', '关闭', { duration: 3000 });
         }
       });
+  }
+
+  loadOrderInfo(): void {
+    // 从localStorage中获取订单信息
+    const orderInfo = localStorage.getItem('orderChatInfo');
+    if (orderInfo) {
+      // 将订单信息添加到聊天输入框
+      this.newMessage = orderInfo;
+      // 清除localStorage中的订单信息，避免下次打开聊天页面时重复加载
+      localStorage.removeItem('orderChatInfo');
+    }
+  }
+
+  goBack(): void {
+    // 导航回聊天历史页面，并传递当前会话ID作为参数
+    if (this.conversationId && !this.conversationId.startsWith('temp_')) {
+      this.router.navigate(['/user/chat-history'], { queryParams: { conversationId: this.conversationId } });
+    } else {
+      this.router.navigate(['/user/chat-history']);
+    }
   }
 
   ngAfterViewInit(): void {

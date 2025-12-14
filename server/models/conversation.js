@@ -10,7 +10,7 @@ const conversationSchema = new mongoose.Schema({
   category_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Category' }, // 分类ID
   status: { 
     type: String, 
-    enum: ['active', 'closed', 'transferred'], 
+    enum: ['active', 'closed', 'transferred', 'archived'], 
     default: 'active' 
   },
   assigned_to: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // 分配的人工客服
@@ -48,7 +48,36 @@ const conversationSchema = new mongoose.Schema({
       store_name: ''
     } 
   },
-  metadata: { type: mongoose.Schema.Types.Mixed, default: {} }
+  // 新增字段 - 对话功能增强
+  title: { type: String }, // 对话标题
+  type: { 
+    type: String, 
+    enum: ['user_ai', 'user_merchant', 'mixed'], 
+    default: 'user_ai' 
+  }, // 对话类型
+  participants: [{ // 参与者列表
+    user_id: { type: String, required: true },
+    user_name: { type: String, required: true },
+    user_type: { 
+      type: String, 
+      enum: ['customer', 'merchant', 'ai'], 
+      required: true 
+    }, // 用户类型
+    joined_at: { type: Date, default: Date.now },
+    last_read_at: { type: Date } // 最后阅读时间
+  }],
+  metadata: { 
+    type: mongoose.Schema.Types.Mixed, 
+    default: { 
+      // 增强的元数据
+      auto_generated_title: true, // 标题是否自动生成
+      last_ai_response_at: null, // 最后一次AI响应时间
+      total_messages: 0, // 对话总消息数
+      customer_message_count: 0, // 用户消息数
+      ai_message_count: 0, // AI消息数
+      merchant_message_count: 0 // 商家消息数
+    } 
+  }
 });
 
 // 更新updated_at字段

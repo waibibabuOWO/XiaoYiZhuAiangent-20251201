@@ -10,14 +10,18 @@ export interface ConversationCategory {
 
 export interface Conversation {
   id: string;
+  _id?: string; // MongoDB ID
+  conversation_id?: string; // 对话ID的另一种表示
   user_id: string;
   user_name: string;
+  customer_name?: string; // 兼容旧数据格式
   user_avatar?: string;
   title?: string;
+  type?: 'normal' | 'ai' | 'service' | 'system'; // 对话类型
   last_message?: string;
   last_message_at?: string;
   unread_count: number;
-  status: 'active' | 'closed' | 'archived';
+  status: 'active' | 'closed' | 'archived' | 'transferred';
   created_at: string;
   updated_at: string;
   is_pinned?: boolean;
@@ -25,6 +29,10 @@ export interface Conversation {
   rating_comment?: string;
   category?: ConversationCategory;
   category_id?: string;
+  shop_id?: string; // 商家ID
+  ai_handled?: boolean; // 是否由AI处理
+  customer_user_id?: string; // 用户ID
+  assigned_to?: string; // 分配的客服ID
   customer_info?: {
     name: string;
     phone?: string;
@@ -41,22 +49,38 @@ export interface Conversation {
     store_id?: string;
     store_name?: string;
   };
-  metadata?: Record<string, any>;
+  participants?: Array<{
+    user_id: string;
+    user_type: 'customer' | 'service' | 'ai' | 'system';
+    user_name: string;
+    joined_at: string;
+  }>; // 参与者列表
+  metadata?: {
+    message_count?: number;
+    last_message_type?: string;
+    last_sender_type?: string;
+    first_message_at?: string;
+    session_duration?: number;
+    [key: string]: any;
+  };
 }
 
 export interface ConversationListResponse {
-  conversations: Conversation[];
+  items: Conversation[];
   total: number;
   page: number;
   page_size: number;
   has_more: boolean;
   unread_total?: number;
+  conversations?: Conversation[]; // 支持另一种响应格式
 }
 
 export interface CreateConversationRequest {
   user_id?: string;
   user_name: string;
   user_avatar?: string;
+  title?: string;
+  type?: 'normal' | 'ai' | 'service' | 'system';
   initial_message?: string;
   related?: {
     product_id?: string;

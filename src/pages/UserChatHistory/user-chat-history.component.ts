@@ -64,8 +64,15 @@ export class UserChatHistoryComponent implements OnInit {
   // 新增：搜索范围选项
   searchScope: 'all' | 'message' | 'user' = 'all';
   
+  // 新增：会话状态筛选
+  selectedStatus: 'all' | 'active' | 'closed' | 'archived' | 'transferred' = 'all';
+  
   // 新增：是否显示高级搜索
   showAdvancedSearch: boolean = false;
+  
+  // 新增：搜索相关状态
+  isSearching: boolean = false;
+  searchResults: Conversation[] = [];
 
   constructor(
     private conversationService: ConversationService,
@@ -74,24 +81,200 @@ export class UserChatHistoryComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    console.log('用户聊天历史组件初始化');
+    
+    // 检查用户登录状态
+    const userInfo = localStorage.getItem('user_info');
+    const token = localStorage.getItem('auth_token');
+    
+    console.log('用户信息:', userInfo);
+    console.log('认证Token:', token ? '存在' : '不存在');
+    
+    if (userInfo) {
+      try {
+        const user = JSON.parse(userInfo);
+        console.log('当前用户ID:', user.id);
+        console.log('当前用户角色:', user.role);
+      } catch (e) {
+        console.error('解析用户信息失败:', e);
+      }
+    }
+    
     this.loadConversations();
     this.loadCategories();
+    
+    // 处理URL参数
+    this.handleUrlParams();
+  }
+  
+  handleUrlParams() {
+    // 获取当前URL的查询参数
+    const urlTree = this.router.parseUrl(this.router.url);
+    const queryParams = urlTree.queryParams;
+    
+    // 如果有search参数，自动执行搜索
+    if (queryParams['search']) {
+      this.searchTerm = queryParams['search'];
+      this.onSearch();
+    }
+  }
+  
+  // 打开对话详情
+  openConversation(conversationId: string) {
+    console.log('点击对话，打开会话ID:', conversationId);
+    this.router.navigate(['/user/chat', conversationId]);
   }
 
   loadConversations() {
+    // 如果有搜索词，使用搜索API
+    if (this.searchTerm.trim()) {
+      this.searchConversations();
+    } else {
+      console.log('用户端：开始加载对话历史...');
+      
+      this.isLoading = true;
+      this.error = null;
+      this.isSearching = false;
+      
+      // ⚠️ 重要：不要传递 customer_user_id，让后端自动处理
+      const params = {
+        page: this.currentPage,
+        page_size: this.itemsPerPage,
+        with_last_message: true
+        // ⚠️ 不要传递 customer_user_id 参数！
+      };
+      
+      console.log('请求参数:', params);
+      
+      this.conversationService.getConversations(params)
+        .subscribe({
+          next: (response) => {
+            console.log('用户端对话加载响应:', response);
+            console.log('找到对话数量:', response.items?.length || 0);
+            
+            // 确保 this.conversations 始终是一个数组
+            this.conversations = response.items || [];
+            
+            // 确保每个对话都有正确的ID字段
+            this.conversations = this.conversations.map(conv => {
+              if (conv._id && !conv.id) {
+                conv.id = conv._id.toString();
+              }
+              return conv;
+            });
+            
+            console.log('处理后的对话列表:', this.conversations);
+            
+            this.isLoading = false;
+            
+            // 如果没有对话，显示提示信息
+            if (this.conversations.length === 0) {
+              console.log('用户没有对话记录');
+              this.error = '暂无聊天记录';
+            }
+          },
+          error: (err) => {
+            console.error('用户端加载会话失败:', err);
+            console.error('错误状态:', err.status);
+            console.error('错误信息:', err.message);
+            console.error('错误详情:', err.error);
+            
+            this.error = '加载聊天历史失败，请检查网络连接';
+            this.isLoading = false;
+            this.conversations = [];
+            
+            // 尝试备用方法
+            this.tryAlternativeLoad();
+          }
+        });
+    }
+  }
+  
+  // 备用加载方法
+  private tryAlternativeLoad(): void {
+    console.log('尝试备用加载方法...');
+    
+    // 方法1：直接调用API
+    const token = localStorage.getItem('auth_token');
+    if (!token) {
+      console.error('用户未登录');
+      this.error = '用户未登录，请先登录';
+      return;
+    }
+    
+    console.log('用户Token:', token.substring(0, 20) + '...');
+    
+    // 直接调用API测试
+    fetch(`${environment.apiUrl}/api/conversations?page=1&page_size=20`, {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    })
+    .then(response => {
+      console.log('直接API调用状态:', response.status);
+      return response.json();
+    })
+    .then(data => {
+      console.log('直接API响应:', data);
+      
+      if (data.conversations && Array.isArray(data.conversations)) {
+        this.conversations = data.conversations;
+      } else if (data.items && Array.isArray(data.items)) {
+        this.conversations = data.items;
+      }
+      
+      // 确保ID字段正确
+      this.conversations = this.conversations.map(conv => {
+        if (conv._id && !conv.id) {
+          conv.id = conv._id.toString();
+        }
+        return conv;
+      });
+      
+      console.log('备用方法加载的对话:', this.conversations);
+      
+      if (this.conversations.length === 0) {
+        this.error = '您还没有任何聊天记录';
+      }
+    })
+    .catch(error => {
+      console.error('备用方法也失败:', error);
+      this.error = '无法加载数据，请刷新页面重试';
+    });
+  }
+
+  searchConversations() {
+    if (!this.searchTerm.trim()) {
+      this.searchResults = [];
+      this.isSearching = false;
+      return;
+    }
+
     this.isLoading = true;
     this.error = null;
+    this.isSearching = true;
     
-    this.conversationService.getConversations()
+    // 构建搜索参数，不包含customer_user_id，让后端基于当前登录用户自动查询
+    const searchParams = {
+      page: this.currentPage,
+      page_size: this.itemsPerPage,
+      include_messages: true
+    };
+
+    this.conversationService.searchConversations(this.searchTerm, searchParams)
       .subscribe({
-        next: (response) => {
-          this.conversations = response.conversations;
-          this.isLoading = false;
+        next: (data) => {
+          // 确保searchResults始终是一个数组
+          this.searchResults = data.items || [];
         },
         error: (err) => {
-          this.error = '加载聊天历史失败';
+          console.error('搜索对话失败:', err);
+          this.error = '搜索失败，请稍后重试';
+          // 出错时确保searchResults是一个数组
+          this.searchResults = [];
+        },
+        complete: () => {
           this.isLoading = false;
-          console.error('加载会话失败:', err);
         }
       });
   }
@@ -166,12 +349,15 @@ export class UserChatHistoryComponent implements OnInit {
         // 删除本地分类
         this.categories = this.categories.filter(cat => cat.id !== categoryId);
         // 将使用该分类的会话的分类ID设置为null
-        this.conversations.forEach(conv => {
-          if (conv.category_id === categoryId) {
-            conv.category_id = undefined;
-            conv.category = undefined;
-          }
-        });
+        // 确保this.conversations是可迭代的
+        if (Array.isArray(this.conversations)) {
+          this.conversations.forEach(conv => {
+            if (conv.category_id === categoryId) {
+              conv.category_id = undefined;
+              conv.category = undefined;
+            }
+          });
+        }
       },
       error: (err) => {
         console.error('删除分类失败:', err);
@@ -181,8 +367,11 @@ export class UserChatHistoryComponent implements OnInit {
     });
   }
 
-  filteredConversations() {
-    let filtered = [...this.conversations];
+  // 筛选后的对话
+  get filteredConversations() {
+    // 根据是否搜索决定使用哪个数据集
+    let baseData = this.isSearching ? [...this.searchResults] : [...this.conversations];
+    let filtered = [...baseData];
     
     // 1. 按分类筛选
     if (this.selectedCategory !== 'all') {
@@ -206,20 +395,43 @@ export class UserChatHistoryComponent implements OnInit {
       });
     }
     
-    // 3. 按搜索词筛选
-    if (this.searchTerm.trim()) {
-      const term = this.searchTerm.toLowerCase();
+    // 3. 会话状态筛选
+    if (this.selectedStatus !== 'all') {
+      filtered = filtered.filter(conv => conv.status === this.selectedStatus);
+    }
+    
+    // 4. 按搜索词筛选（本地搜索作为API搜索的补充）
+    if (this.searchTerm.trim() && !this.isSearching) {
       filtered = filtered.filter(conv => {
-        const messageMatch = conv.last_message?.toLowerCase().includes(term);
-        const userMatch = conv.user_name.toLowerCase().includes(term);
+        const searchLower = this.searchTerm.toLowerCase();
         
-        if (this.searchScope === 'all') {
-          return messageMatch || userMatch;
-        } else if (this.searchScope === 'message') {
-          return messageMatch;
-        } else {
-          return userMatch;
+        // 检查用户名称
+        if (this.searchScope === 'all' || this.searchScope === 'user') {
+          if (conv.user_name && conv.user_name.toLowerCase().includes(searchLower)) {
+            return true;
+          }
         }
+        
+        // 检查消息内容
+        if (this.searchScope === 'all' || this.searchScope === 'message') {
+          if (conv.last_message) {
+            // 安全地获取消息内容
+            let messageContent: string = '';
+            if (typeof conv.last_message === 'string') {
+              messageContent = conv.last_message;
+            } else if (typeof conv.last_message === 'object' && conv.last_message !== null) {
+              // 使用类型断言确保TypeScript不会报错
+              const messageObj = conv.last_message as { content?: string };
+              messageContent = messageObj.content || '';
+            }
+            
+            if (messageContent && messageContent.toLowerCase().includes(searchLower)) {
+              return true;
+            }
+          }
+        }
+        
+        return false;
       });
     }
     
@@ -260,7 +472,7 @@ export class UserChatHistoryComponent implements OnInit {
   
   // 获取分页后的对话
   paginatedConversations() {
-    const filtered = this.filteredConversations();
+    const filtered = this.filteredConversations;
     const startIndex = (this.currentPage - 1) * this.itemsPerPage;
     const endIndex = startIndex + this.itemsPerPage;
     return filtered.slice(startIndex, endIndex);
@@ -268,7 +480,7 @@ export class UserChatHistoryComponent implements OnInit {
   
   // 总页数
   get totalPages() {
-    const filtered = this.filteredConversations();
+    const filtered = this.filteredConversations;
     return Math.ceil(filtered.length / this.itemsPerPage);
   }
   
@@ -292,16 +504,36 @@ export class UserChatHistoryComponent implements OnInit {
   // 重置筛选条件
   resetFilters() {
     this.selectedCategory = 'all';
+    this.selectedStatus = 'all';
     this.searchTerm = '';
     this.dateRange = { start: null, end: null };
     this.sortBy = 'latest';
     this.searchScope = 'all';
     this.currentPage = 1;
+    this.searchResults = [];
+    this.isSearching = false;
+    // 重置后重新加载对话
+    this.loadConversations();
   }
   
   // 切换高级搜索显示
   toggleAdvancedSearch() {
     this.showAdvancedSearch = !this.showAdvancedSearch;
+  }
+
+  // 搜索事件处理
+  onSearch() {
+    if (this.searchTerm.trim()) {
+      this.currentPage = 1; // 搜索时重置到第一页
+      this.searchConversations();
+    }
+  }
+
+  // 搜索输入框回车事件
+  onSearchKeyPress(event: KeyboardEvent) {
+    if (event.key === 'Enter') {
+      this.onSearch();
+    }
   }
 
   getCategoryById(id: string) {
@@ -330,15 +562,23 @@ export class UserChatHistoryComponent implements OnInit {
   deleteConversation(conversationId: string) {
     // 实现删除对话的逻辑
     if (confirm('确定要删除这个对话吗？此操作不可恢复。')) {
+      this.isLoading = true;
       this.conversationService.deleteConversation(conversationId)
         .subscribe({
           next: () => {
             // 从本地列表中移除
             this.conversations = this.conversations.filter(conv => conv.id !== conversationId);
+            // 同时从搜索结果中移除
+            this.searchResults = this.searchResults.filter(conv => conv.id !== conversationId);
+            this.isLoading = false;
+            this.error = null;
+            alert('对话删除成功');
           },
           error: (err) => {
             console.error('删除对话失败:', err);
-            // 可以添加错误提示
+            this.isLoading = false;
+            this.error = '删除对话失败，请稍后重试';
+            alert('删除对话失败，请稍后重试');
           }
         });
     }
@@ -347,20 +587,105 @@ export class UserChatHistoryComponent implements OnInit {
   shareConversation(conversationId: string) {
     // 实现分享对话的逻辑
     const shareUrl = `${window.location.origin}/user/chat/${conversationId}`;
-    // 复制到剪贴板
-    navigator.clipboard.writeText(shareUrl)
-      .then(() => {
-        // 可以添加成功提示
-        console.log('分享链接已复制到剪贴板');
-      })
-      .catch((err) => {
-        console.error('复制失败:', err);
-      });
+    
+    // 复制到剪贴板，处理浏览器兼容性
+    if (navigator.clipboard && window.isSecureContext) {
+      // 现代浏览器支持的安全复制方式
+      navigator.clipboard.writeText(shareUrl)
+        .then(() => {
+          alert('分享链接已复制到剪贴板');
+        })
+        .catch((err) => {
+          console.error('复制失败:', err);
+          this.fallbackCopyTextToClipboard(shareUrl);
+        });
+    } else {
+      // 回退方案
+      this.fallbackCopyTextToClipboard(shareUrl);
+    }
+  }
+
+  private fallbackCopyTextToClipboard(text: string) {
+    // 创建临时文本区域
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    
+    // 设置样式避免影响页面
+    textArea.style.top = '0';
+    textArea.style.left = '0';
+    textArea.style.position = 'fixed';
+    
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    
+    try {
+      const successful = document.execCommand('copy');
+      if (successful) {
+        alert('分享链接已复制到剪贴板');
+      } else {
+        alert('复制失败，请手动复制链接: ' + text);
+      }
+    } catch (err) {
+      console.error('Fallback: 无法复制文本:', err);
+      alert('复制失败，请手动复制链接: ' + text);
+    } finally {
+      document.body.removeChild(textArea);
+    }
   }
 
   viewDetails(conversationId: string) {
     // 实现查看对话详情的逻辑
-    // 这里简单地跳转到对话页面
+    // 先标记该对话为已读
+    this.markConversationAsRead(conversationId);
+    // 跳转到对话页面
     this.router.navigate(['/user/chat', conversationId]);
+  }
+
+  private markConversationAsRead(conversationId: string) {
+    // 标记对话为已读
+    this.conversationService.markConversationAsRead(conversationId)
+      .subscribe({
+        next: () => {
+          // 更新本地未读计数
+          const conversation = this.conversations.find(conv => conv.id === conversationId);
+          if (conversation) {
+            conversation.unread_count = 0;
+          }
+          
+          // 同时更新搜索结果中的未读计数
+          const searchResult = this.searchResults.find(conv => conv.id === conversationId);
+          if (searchResult) {
+            searchResult.unread_count = 0;
+          }
+        },
+        error: (err) => {
+          console.error('标记已读失败:', err);
+        }
+      });
+  }
+
+  archiveConversation(conversationId: string) {
+    // 实现归档对话的逻辑
+    if (confirm('确定要归档这个对话吗？归档后可以在归档列表中查看。')) {
+      this.isLoading = true;
+      this.conversationService.archiveConversation(conversationId)
+        .subscribe({
+          next: () => {
+            // 从本地列表中移除
+            this.conversations = this.conversations.filter(conv => conv.id !== conversationId);
+            // 如果正在搜索，也从搜索结果中移除
+            this.searchResults = this.searchResults.filter(conv => conv.id !== conversationId);
+            this.isLoading = false;
+            alert('对话归档成功');
+          },
+          error: (err) => {
+            console.error('归档对话失败:', err);
+            this.isLoading = false;
+            this.error = '归档对话失败，请稍后重试';
+            alert('归档对话失败，请稍后重试');
+          }
+        });
+    }
   }
 }

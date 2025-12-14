@@ -1,0 +1,47 @@
+<div class="user-group-chat-container">
+  <div class="header">
+    <h1>我的群聊</h1>
+    <button mat-raised-button color="primary" (click)="createGroupChat()">
+      <mat-icon>add</mat-icon> 创建群聊
+    </button>
+  </div>
+
+  <div *ngIf="loading" class="loading">
+    <mat-spinner diameter="40"></mat-spinner>
+    <p>正在加载群聊列表...</p>
+  </div>
+
+  <div *ngIf="error && !loading" class="error-container">
+    <mat-icon color="error">error_outline</mat-icon>
+    <p>{{ error }}</p>
+    <button mat-button color="primary" (click)="loadGroupChats()">重试</button>
+  </div>
+
+  <div *ngIf="groupChats.length > 0 && !loading" class="group-chat-list">
+    <mat-list>
+      <mat-list-item *ngFor="let groupChat of groupChats" (click)="joinGroupChat(groupChat._id)" class="group-chat-item">
+        <div matListItemAvatar class="group-avatar">
+          <img [src]="getGroupChatAvatar(groupChat)" alt="群聊头像">
+        </div>
+        <div matListItemTitle class="group-name">{{ groupChat.name }}</div>
+        <div matListItemLine class="group-info">
+          <span class="last-message">{{ groupChat.statistics?.last_message || '暂无消息' }}</span>
+          <span class="time">{{ formatDate(groupChat.statistics?.last_message_at) }}</span>
+        </div>
+        <div matListItemLine class="group-meta">
+          <span class="member-count">{{ groupChat.members.length }} 成员</span>
+          <span *ngIf="groupChat.unread_count && groupChat.unread_count > 0" class="unread-badge">{{ groupChat.unread_count }}</span>
+        </div>
+      </mat-list-item>
+    </mat-list>
+  </div>
+
+  <div *ngIf="groupChats.length === 0 && !loading && !error" class="empty-state">
+    <mat-icon>group</mat-icon>
+    <h3>还没有加入任何群聊</h3>
+    <p>您可以通过搜索或邀请加入群聊，开始与其他用户和智能客服交流。</p>
+    <button mat-raised-button color="primary" (click)="createGroupChat()">
+      <mat-icon>add</mat-icon> 创建第一个群聊
+    </button>
+  </div>
+</div>

@@ -1,0 +1,8 @@
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MmRjOTIxYWY0YjlmM2NmM2QxNzYzYSIsInN1YiI6IjY5MmRjOTIxYWY0YjlmM2NmM2QxNzYzYSIsImVtYWlsIjoiMTIzQDEyMy5jb20iLCJyb2xlIjoic2hvcF9vd25lciIsInNob3BfaWQiOiI2OTNhMzUyZTg0ZTkxYWM5ODliNGU2MDciLCJpYXQiOjE3NjU2NDMwNzEsImV4cCI6MTc2NTcyOTQ3MX0.jSbuTTamyL_cmFGiZNX5QZUKwoWIC_4WnZtHnceT5iI",
+  "user": {
+    "id": "692dc921af4b9f3cf3d1763a",
+    "email": "123@123.com",
+    "role": "shop_owner"
+  }
+}

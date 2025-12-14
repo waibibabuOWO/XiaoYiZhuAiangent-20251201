@@ -27,10 +27,21 @@
     <mat-form-field appearance="outline" class="category-filter">
       <mat-label>分类</mat-label>
       <mat-select [(value)]="selectedCategory">
-        <mat-option value="all">所有分类</mat-option>
-        <mat-option *ngFor="let category of categories" [value]="category.id">
-          <span [style.color]="category.color">{{ category.name }}</span>
-        </mat-option>
+          <mat-option value="all">所有分类</mat-option>
+          <mat-option *ngFor="let category of categories" [value]="category.id">
+            {{ category.name }}
+          </mat-option>
+        </mat-select>
+    </mat-form-field>
+    
+    <mat-form-field appearance="outline" class="status-filter">
+      <mat-label>会话状态</mat-label>
+      <mat-select [(value)]="selectedStatus">
+        <mat-option value="all">所有状态</mat-option>
+        <mat-option value="active">活跃</mat-option>
+        <mat-option value="closed">已关闭</mat-option>
+        <mat-option value="archived">已归档</mat-option>
+        <mat-option value="transferred">已转移</mat-option>
       </mat-select>
     </mat-form-field>
 
@@ -40,11 +51,23 @@
         matInput 
         placeholder="搜索聊天内容..." 
         [(ngModel)]="searchTerm"
+        (keyup)="onSearchKeyPress($event)"
       >
       <button mat-icon-button matSuffix (click)="searchTerm = ''">
         <mat-icon>clear</mat-icon>
       </button>
     </mat-form-field>
+    
+    <button 
+      mat-raised-button 
+      color="primary" 
+      (click)="onSearch()"
+      [disabled]="isSearching || !searchTerm.trim()"
+    >
+      <mat-icon *ngIf="!isSearching">search</mat-icon>
+      <mat-icon *ngIf="isSearching" class="spinning-icon">refresh</mat-icon>
+      {{ isSearching ? '搜索中...' : '搜索' }}
+    </button>
 
     <div class="filter-actions">
       <button mat-button color="primary" (click)="toggleAdvancedSearch()">
@@ -104,6 +127,12 @@
     <p>加载聊天历史...</p>
   </div>
 
+  <!-- 搜索状态 -->
+  <div *ngIf="isSearching" class="loading-container">
+    <mat-spinner diameter="40"></mat-spinner>
+    <p>搜索中...</p>
+  </div>
+
   <!-- 错误提示 -->
   <div *ngIf="error" class="error-container">
     <mat-icon color="warn">error</mat-icon>
@@ -112,17 +141,20 @@
   </div>
 
   <!-- 统计信息 -->
-  <div *ngIf="!isLoading && !error && filteredConversations().length > 0" class="stats-info">
-    <span>共找到 {{ filteredConversations().length }} 条对话</span>
+  <div *ngIf="!isLoading && !error && !isSearching" class="stats-info">
+    <span>共找到 {{ filteredConversations.length }} 条对话</span>
+  </div>
+  <div *ngIf="!isLoading && !error && isSearching && searchResults.length > 0" class="stats-info">
+    <span>搜索到 {{ searchResults.length }} 条对话</span>
   </div>
 
   <!-- 聊天历史列表 -->
-  <div *ngIf="!isLoading && !error" class="chat-history-list">
-    <ng-container *ngIf="filteredConversations().length > 0; else noConversations">
+  <div *ngIf="!isLoading && !error && !isSearching" class="chat-history-list">
+    <ng-container *ngIf="filteredConversations.length > 0; else noConversations">
       <mat-card 
         *ngFor="let conversation of paginatedConversations()" 
         class="conversation-card"
-        [routerLink]="['/user/chat', conversation.id]"
+        (click)="openConversation(conversation.id)"
       >
         <div class="card-header-container">
           <div class="avatar-section">
@@ -139,12 +171,7 @@
             </div>
             <div class="subtitle-row">
               <mat-card-subtitle *ngIf="conversation.category" class="conversation-category">
-                <span 
-                  class="category-tag"
-                  [style.backgroundColor]="conversation.category.color"
-                >
-                  {{ conversation.category.name }}
-                </span>
+                {{ conversation.category.name }}
               </mat-card-subtitle>
               <mat-badge *ngIf="conversation.unread_count > 0" [matBadge]="conversation.unread_count" color="accent" matBadgePosition="after">
                 <mat-icon class="unread-icon">mark_chat_unread</mat-icon>
@@ -163,19 +190,23 @@
             <mat-icon>more_vert</mat-icon>
           </button>
           <mat-menu #menu="matMenu">
-            <button mat-menu-item (click)="$event.stopPropagation(); deleteConversation(conversation.id)">
-              <mat-icon color="warn">delete</mat-icon>
-              <span>删除对话</span>
-            </button>
-            <button mat-menu-item (click)="$event.stopPropagation(); shareConversation(conversation.id)">
-              <mat-icon>share</mat-icon>
-              <span>分享对话</span>
-            </button>
-            <button mat-menu-item (click)="$event.stopPropagation(); viewDetails(conversation.id)">
-              <mat-icon>info</mat-icon>
-              <span>查看详情</span>
-            </button>
-          </mat-menu>
+          <button mat-menu-item (click)="$event.stopPropagation(); deleteConversation(conversation.id)">
+            <mat-icon color="warn">delete</mat-icon>
+            <span>删除对话</span>
+          </button>
+          <button mat-menu-item (click)="$event.stopPropagation(); shareConversation(conversation.id)">
+            <mat-icon>share</mat-icon>
+            <span>分享对话</span>
+          </button>
+          <button mat-menu-item (click)="$event.stopPropagation(); viewDetails(conversation.id)">
+            <mat-icon>info</mat-icon>
+            <span>查看详情</span>
+          </button>
+          <button mat-menu-item (click)="$event.stopPropagation(); archiveConversation(conversation.id)">
+            <mat-icon>archive</mat-icon>
+            <span>归档对话</span>
+          </button>
+        </mat-menu>
         </mat-card-actions>
       </mat-card>
     </ng-container>
@@ -191,8 +222,78 @@
     </ng-template>
   </div>
 
+  <!-- 搜索无结果提示 -->
+  <div *ngIf="!isLoading && !error && isSearching && searchResults.length === 0" class="no-conversations">
+    <mat-icon>search_off</mat-icon>
+    <h3>未找到匹配的对话</h3>
+    <p>请尝试调整搜索条件或关键词</p>
+    <button mat-button color="primary" (click)="resetFilters()">重置搜索</button>
+  </div>
+
+  <!-- 搜索结果列表 -->
+  <div *ngIf="!isLoading && !error && isSearching && searchResults.length > 0" class="chat-history-list">
+    <mat-card 
+      *ngFor="let conversation of searchResults" 
+      class="conversation-card"
+      [routerLink]="['/user/chat', conversation.id]"
+    >
+      <div class="card-header-container">
+        <div class="avatar-section">
+          <div class="avatar-container">
+            <mat-icon *ngIf="!conversation.user_avatar">person</mat-icon>
+            <img *ngIf="conversation.user_avatar" [src]="conversation.user_avatar" alt="头像">
+            <div *ngIf="conversation.unread_count > 0" class="unread-indicator"></div>
+          </div>
+        </div>
+        <div class="header-info">
+          <div class="title-row">
+            <mat-card-title>{{ conversation.user_name }}</mat-card-title>
+            <span class="conversation-time">{{ formatDate(conversation.created_at) }}</span>
+          </div>
+          <div class="subtitle-row">
+            <mat-card-subtitle *ngIf="conversation.category" class="conversation-category">
+                {{ conversation.category.name }}
+              </mat-card-subtitle>
+            <mat-badge *ngIf="conversation.unread_count > 0" [matBadge]="conversation.unread_count" color="accent" matBadgePosition="after">
+              <mat-icon class="unread-icon">mark_chat_unread</mat-icon>
+            </mat-badge>
+          </div>
+        </div>
+      </div>
+      <mat-card-content>
+        <div class="last-message-container">
+          <p class="last-message">{{ conversation.last_message || '暂无消息' }}</p>
+          <span class="last-message-time">{{ formatDate(conversation.last_message_at || conversation.created_at) }}</span>
+        </div>
+      </mat-card-content>
+      <mat-card-actions class="card-actions">
+        <button mat-icon-button [matMenuTriggerFor]="menu" aria-label="操作菜单">
+          <mat-icon>more_vert</mat-icon>
+        </button>
+        <mat-menu #menu="matMenu">
+          <button mat-menu-item (click)="$event.stopPropagation(); deleteConversation(conversation.id)">
+            <mat-icon color="warn">delete</mat-icon>
+            <span>删除对话</span>
+          </button>
+          <button mat-menu-item (click)="$event.stopPropagation(); shareConversation(conversation.id)">
+            <mat-icon>share</mat-icon>
+            <span>分享对话</span>
+          </button>
+          <button mat-menu-item (click)="$event.stopPropagation(); viewDetails(conversation.id)">
+            <mat-icon>info</mat-icon>
+            <span>查看详情</span>
+          </button>
+          <button mat-menu-item (click)="$event.stopPropagation(); archiveConversation(conversation.id)">
+            <mat-icon>archive</mat-icon>
+            <span>归档对话</span>
+          </button>
+        </mat-menu>
+      </mat-card-actions>
+    </mat-card>
+  </div>
+
   <!-- 分页控件 -->
-  <div *ngIf="!isLoading && !error && filteredConversations().length > 0 && totalPages > 1" class="pagination">
+  <div *ngIf="!isLoading && !error && !isSearching && filteredConversations.length > 0 && totalPages > 1" class="pagination">
     <button mat-button (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 1">
       <mat-icon>chevron_left</mat-icon>
       上一页

@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../environments/environment';
 import { User, NotificationSetting, PrivacySetting } from '../models/user.model';
@@ -127,6 +127,24 @@ export class UserService {
   getUserById(id: string): Observable<{ user: User }> {
     return this.http.get<{ user: User }>(`${this.baseUrl}/${id}`, {
       headers: this.authService.getAuthHeaders()
+    });
+  }
+
+  /**
+   * 搜索用户
+   * @param keyword 搜索关键词
+   * @param limit 限制数量
+   * @returns 用户列表
+   */
+  searchUsers(keyword: string, limit?: number): Observable<User[]> {
+    let params = new HttpParams();
+    params = params.set('keyword', keyword);
+    if (limit !== undefined) {
+      params = params.set('limit', limit.toString());
+    }
+    return this.http.get<User[]>(`${this.baseUrl.replace('/users', '/customers')}/search`, {
+      headers: this.authService.getAuthHeaders(),
+      params
     });
   }
 }

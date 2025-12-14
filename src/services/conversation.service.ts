@@ -109,10 +109,13 @@ export class ConversationService implements OnInit {
       if (params.status) queryParams.set('status', params.status);
       if (params.with_last_message) queryParams.set('with_last_message', 'true');
       if (params.unread_only) queryParams.set('unread_only', 'true');
-      if (params.customer_user_id) queryParams.set('customer_user_id', params.customer_user_id);
+      // ⚠️ 不要传递 customer_user_id，后端会自动处理
     }
     
     const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
+    
+    console.log('获取对话列表，URL:', `${this.baseUrl}/conversations${queryString}`);
+    console.log('认证头:', this.getAuthHeaders());
     
     this.conversationLoadingSubject.next(true);
     
@@ -120,13 +123,36 @@ export class ConversationService implements OnInit {
         `${this.baseUrl}/conversations${queryString}`,
         { headers: this.getAuthHeaders() }
       ).pipe(
+      map(response => {
+        console.log('对话列表原始响应:', response);
+        
+        // 标准化ID字段
+        if (response && response.items) {
+          response.items = response.items.map(item => this.normalizeConversation(item));
+        } else if (response && response.conversations) {
+          response.conversations = response.conversations.map(item => this.normalizeConversation(item));
+        }
+        
+        return response;
+      }),
       tap(response => {
+        console.log('标准化后的响应:', response);
+        
         // 更新本地会话列表
-        if (response && response.conversations) {
-          this.conversationsSubject.next(response.conversations);
+        if (response && response.items) {
+          console.log('找到对话:', response.items.length, '条');
+          this.conversationsSubject.next(response.items);
           this.updateUnreadCount();
         }
         this.conversationLoadingSubject.next(false);
+      }),
+      catchError(error => {
+        console.error('获取对话列表错误:', error);
+        console.error('错误状态:', error.status);
+        console.error('错误消息:', error.message);
+        console.error('错误详情:', error.error);
+        this.conversationLoadingSubject.next(false);
+        return throwError(() => error);
       })
     );
   }
@@ -321,6 +347,44 @@ export class ConversationService implements OnInit {
   }
   
   /**
+   * 归档会话
+   * @param conversationId 会话ID
+   */
+  archiveConversation(conversationId: string): Observable<Conversation> {
+    return this.http.post<Conversation>(
+      `${this.baseUrl}/conversations/${conversationId}/archive`,
+      {},
+      { headers: this.getAuthHeaders() }
+    ).pipe(
+      tap(conversation => {
+        if (conversation) {
+          this.updateConversation(conversation);
+          this.leaveConversation(conversationId);
+        }
+      })
+    );
+  }
+  
+  /**
+   * 恢复会话
+   * @param conversationId 会话ID
+   */
+  unarchiveConversation(conversationId: string): Observable<Conversation> {
+    return this.http.post<Conversation>(
+      `${this.baseUrl}/conversations/${conversationId}/unarchive`,
+      {},
+      { headers: this.getAuthHeaders() }
+    ).pipe(
+      tap(conversation => {
+        if (conversation) {
+          this.updateConversation(conversation);
+          this.joinConversation(conversationId);
+        }
+      })
+    );
+  }
+  
+  /**
    * 关闭会话
    * @param conversationId 会话ID
    * @param reason 关闭原因（可选）
@@ -328,6 +392,7 @@ export class ConversationService implements OnInit {
   closeConversation(conversationId: string, reason?: string): Observable<Conversation> {
     return this.http.post<Conversation>(
       `${this.baseUrl}/conversations/${conversationId}/close`,
+
       { reason },
       { headers: this.getAuthHeaders() }
     ).pipe(
@@ -429,6 +494,7 @@ export class ConversationService implements OnInit {
     page_size?: number;
     include_messages?: boolean;
     status?: string;
+    customer_user_id?: string;
   }): Observable<ConversationListResponse> {
     const queryParams = new URLSearchParams({
       keyword: keyword
@@ -439,6 +505,7 @@ export class ConversationService implements OnInit {
       if (params.page_size) queryParams.set('page_size', params.page_size.toString());
       if (params.include_messages) queryParams.set('include_messages', 'true');
       if (params.status) queryParams.set('status', params.status);
+      if (params.customer_user_id) queryParams.set('customer_user_id', params.customer_user_id);
     }
     
     this.conversationLoadingSubject.next(true);
@@ -460,17 +527,16 @@ export class ConversationService implements OnInit {
    */
   joinConversation(conversationId: string): void {
     if (!this.joinedRooms.has(conversationId) && this.webSocketService) {
-      // WebSocketService API 已更新，暂时注释掉
-      // try {
-      //   // 使用新的 WebSocket 方法发送加入房间消息
-      //   this.webSocketService.sendMessage({
-      //     type: 'join_room',
-      //     data: { room: `conversation:${conversationId}` }
-      //   });
-      //   this.joinedRooms.add(conversationId);
-      // } catch (error) {
-      //   console.error('Error joining conversation room:', error);
-      // }
+      try {
+        // 使用正确的 WebSocket 方法发送加入房间消息
+        this.webSocketService.send('join_room', { 
+          room_id: `conversation:${conversationId}`,
+          conversation_id: conversationId 
+        });
+        this.joinedRooms.add(conversationId);
+      } catch (error) {
+        console.error('Error joining conversation room:', error);
+      }
     }
   }
   
@@ -478,18 +544,17 @@ export class ConversationService implements OnInit {
    * 离开会话（WebSocket）
    */
   leaveConversation(conversationId: string): void {
-    // WebSocketService API 已更新，暂时注释掉
-    // if (this.webSocketService) {
-    //   try {
-    //     // 使用新的 WebSocket 方法发送离开房间消息
-    //     this.webSocketService.sendMessage({
-    //       type: 'leave_room',
-    //       data: { room: `conversation:${conversationId}` }
-    //     });
-    //   } catch (error) {
-    //     console.error('Error leaving conversation room:', error);
-    //   }
-    // }
+    if (this.webSocketService) {
+      try {
+        // 使用正确的 WebSocket 方法发送离开房间消息
+        this.webSocketService.send('leave_room', { 
+          room_id: `conversation:${conversationId}`,
+          conversation_id: conversationId 
+        });
+      } catch (error) {
+        console.error('Error leaving conversation room:', error);
+      }
+    }
     this.joinedRooms.delete(conversationId);
   }
   
@@ -500,15 +565,14 @@ export class ConversationService implements OnInit {
     if (!this.webSocketService) return;
     
     this.joinedRooms.forEach(roomId => {
-      // WebSocketService API 已更新，暂时注释掉
-      // try {
-      //   this.webSocketService.sendMessage({
-      //     type: 'join_room',
-      //     data: { room: roomId }
-      //   });
-      // } catch (error) {
-      //   console.error('Error rejoining room:', roomId, error);
-      // }
+      try {
+        this.webSocketService.send('join_room', { 
+          room_id: roomId,
+          conversation_id: roomId.replace('conversation:', '')
+        });
+      } catch (error) {
+        console.error('Error rejoining room:', roomId, error);
+      }
     });
   }
   
@@ -662,20 +726,16 @@ export class ConversationService implements OnInit {
         this.updateConversationReadStatus(conversationId);
         
         // 通过WebSocket通知已读
-      // WebSocketService API 已更新，暂时注释掉
-      // if (this.webSocketService) {
-      //   try {
-      //     // 使用新的 WebSocket 方法发送消息
-      //     // this.webSocketService.sendMessage({
-      //     //   type: 'conversation_read',
-      //     //   data: {
-      //     //     conversation_id: conversationId
-      //     //   }
-      //     // });
-      //   } catch (error) {
-      //     console.error('Error sending read status:', error);
-      //   }
-      // }
+        if (this.webSocketService) {
+          try {
+            // 使用正确的 WebSocket 方法发送消息
+            this.webSocketService.send('conversation_read', {
+              conversation_id: conversationId
+            });
+          } catch (error) {
+            console.error('Error sending read status:', error);
+          }
+        }
       })
     );
   }
@@ -731,34 +791,82 @@ export class ConversationService implements OnInit {
   }
   // 获取会话消息
   getConversationMessages(conversationId: string): Observable<any> {
+    console.log('开始获取会话消息，对话ID:', conversationId);
+    
     // 验证conversationId是否有效
-    if (!conversationId || conversationId === 'undefined') {
+    if (!conversationId || conversationId === 'undefined' || conversationId === 'null') {
+      console.error('无效的对话ID:', conversationId);
       return throwError(() => new Error('无效的对话ID'));
     }
     
-    return this.http.get(`${this.baseUrl}/conversations/${conversationId}/messages`, {
-      headers: this.getAuthHeaders()
-    }).pipe(
-      map((data: any) => {
-        // 处理不同的响应格式
-        if (Array.isArray(data)) {
-          // 如果直接返回消息数组
-          return data;
-        } else if (data && data.messages) {
-          // 如果返回对象包含messages属性
-          return data.messages;
-        } else {
-          // 如果格式不符合预期，返回空数组
-          console.warn('获取会话消息返回格式不符合预期:', data);
-          return [];
-        }
-      }),
-      catchError(error => {
-        console.error('获取会话消息失败:', error);
-        // 重新抛出错误，让调用者处理
-        return throwError(() => error);
-      })
-    );
+    // 尝试不同的API端点格式
+    const apiUrls = [
+      `${this.baseUrl}/conversations/${conversationId}/messages`,  // 标准格式
+      `${this.baseUrl}/conversations/${conversationId}/message`,   // 可能的后端格式
+      `${this.baseUrl}/messages/conversation/${conversationId}`,   // 新的备用API格式
+      `${this.baseUrl}/messages?conversation_id=${conversationId}` // 查询参数格式
+    ];
+    
+    // 创建可观察对象，依次尝试不同的API端点
+    const tryApiCall = (urlIndex: number): Observable<any> => {
+      if (urlIndex >= apiUrls.length) {
+        return throwError(() => new Error('所有API端点尝试失败'));
+      }
+      
+      const url = apiUrls[urlIndex];
+      console.log(`尝试API端点 [${urlIndex}]: ${url}`);
+      
+      return this.http.get(url, {
+        headers: this.getAuthHeaders()
+      }).pipe(
+        map((response: any) => {
+          console.log(`API端点 [${urlIndex}] 响应:`, response);
+          return this.processMessagesResponse(response);
+        }),
+        catchError(error => {
+          console.log(`API端点 [${urlIndex}] 失败:`, error.status, error.message);
+          
+          // 如果是404或500错误，尝试下一个端点
+          if (error.status === 404 || error.status === 500) {
+            return tryApiCall(urlIndex + 1);
+          }
+          
+          // 其他错误直接抛出
+          return throwError(() => error);
+        })
+      );
+    };
+    
+    // 从第一个端点开始尝试
+    return tryApiCall(0);
+  }
+  
+  // 处理消息响应
+  private processMessagesResponse(response: any): any[] {
+    console.log('处理消息响应:', response);
+    
+    // 处理不同的响应格式
+    if (Array.isArray(response)) {
+      // 如果直接返回消息数组
+      console.log('响应是数组，长度:', response.length);
+      return response;
+    } else if (response && response.items) {
+      // 如果返回对象包含items属性（新的API格式）
+      console.log('响应包含items属性，长度:', response.items.length);
+      return response.items;
+    } else if (response && response.messages) {
+      // 如果返回对象包含messages属性（旧的API格式）
+      console.log('响应包含messages属性，长度:', response.messages.length);
+      return response.messages;
+    } else if (response && Array.isArray(response.data)) {
+      // 如果返回对象包含data数组
+      console.log('响应包含data数组，长度:', response.data.length);
+      return response.data;
+    } else {
+      // 如果格式不符合预期，返回空数组并记录警告
+      console.warn('获取会话消息返回格式不符合预期:', response);
+      return [];
+    }
   }
 
   /**
@@ -856,5 +964,30 @@ export class ConversationService implements OnInit {
         return throwError(() => error);
       })
     );
+  }
+
+  /**
+   * 标准化对话对象的ID字段
+   */
+  private normalizeConversation(conversation: any): Conversation {
+    if (!conversation) return conversation;
+    
+    const normalized = { ...conversation };
+    
+    // 确保有id字段（优先级：id > _id > conversation_id）
+    if (!normalized.id) {
+      if (normalized._id) {
+        normalized.id = normalized._id.toString();
+      } else if (normalized.conversation_id) {
+        normalized.id = normalized.conversation_id.toString();
+      }
+    }
+    
+    // 确保_id也是字符串
+    if (normalized._id && typeof normalized._id !== 'string') {
+      normalized._id = normalized._id.toString();
+    }
+    
+    return normalized as Conversation;
   }
 }

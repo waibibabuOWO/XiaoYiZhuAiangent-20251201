@@ -2,6 +2,8 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
+import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
 import { OrderService } from '../../services/order.service';
 import { Order } from '../../models/order.model';
 import { STORAGE_KEYS } from '../../shared/constants';
@@ -9,7 +11,7 @@ import { STORAGE_KEYS } from '../../shared/constants';
 @Component({
   selector: 'app-order-list',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, MatIconModule, MatButtonModule],
   templateUrl: './order-list.component.html',
   styleUrl: './order-list.component.scss'
 })
@@ -221,5 +223,26 @@ export class OrderListComponent implements OnInit {
       .catch(err => {
         console.error('复制失败:', err);
       });
+  }
+
+  goToChat(order: Order) {
+    // 生成订单信息文本
+    const orderInfo = this.generateOrderInfo(order);
+    
+    // 将订单信息保存到localStorage，供聊天页面使用
+    localStorage.setItem('orderChatInfo', orderInfo);
+    
+    // 跳转到聊天页面
+    this.router.navigate(['/user/chat']);
+  }
+
+  private generateOrderInfo(order: Order): string {
+    return `订单信息：
+商品名称：${order.items[0].product_name}
+商品价格：¥${this.formatPrice(order.items[0].unit_price)}
+商品规格：${order.items[0].specs ? order.items[0].specs.map(spec => `${spec.name}: ${spec.value}`).join(', ') : '无'}
+订单号：${order.id}
+下单时间：${this.formatDate(order.created_at)}
+订单状态：${this.getStatusText(order.status)}`;
   }
 }

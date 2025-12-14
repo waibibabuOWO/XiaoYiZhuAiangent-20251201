@@ -50,7 +50,7 @@ export class UseChat {
     this._error.next(null);
     
     return this.conversationService.getConversations(params).pipe(
-      map((response: any) => response.conversations),
+      map((response: any) => response.items),
       tap((conversations) => {
         this._conversations.next(conversations);
         this._loading.next(false);
@@ -131,9 +131,46 @@ export class UseChat {
     this._loading.next(true);
     this._error.next(null);
     
+    // 验证conversationId的有效性
+    if (!conversationId || conversationId === 'undefined' || conversationId === 'null') {
+      this._error.next('无效的对话ID');
+      this._loading.next(false);
+      // 清除当前会话和消息
+      this._currentConversation.next(null);
+      this._messages.next([]);
+      return of([]);
+    }
+    
     // 更新当前会话
-    const conversation = this._conversations.value.find(c => c.id === conversationId);
-    if (conversation) {
+    let conversation = this._conversations.value.find(c => c.id === conversationId);
+    
+    // 如果本地找不到会话，尝试从服务器获取最新会话列表
+    if (!conversation) {
+      // 重新获取会话列表
+      this.conversationService.getConversations().subscribe({
+        next: (response: any) => {
+          const updatedConversations = response.items || [];
+          this._conversations.next(updatedConversations);
+          
+          // 再次查找会话
+          conversation = updatedConversations.find((c: Conversation) => c.id === conversationId);
+          
+          if (conversation) {
+            this._currentConversation.next(conversation);
+            // 加入WebSocket房间
+            this.useWebSocket.joinConversation(conversationId);
+          } else {
+            // 会话不存在，清除当前会话
+            this._currentConversation.next(null);
+            this._error.next('对话不存在或已被删除');
+          }
+        },
+        error: (error) => {
+          console.error('重新获取会话列表失败:', error);
+          this._error.next('获取会话信息失败');
+        }
+      });
+    } else {
       this._currentConversation.next(conversation);
       
       // 离开之前的房间，加入新房间
@@ -167,6 +204,13 @@ export class UseChat {
       catchError((error) => {
         this._error.next((error as Error).message || '获取消息失败');
         this._loading.next(false);
+        
+        // 如果是404错误，说明会话不存在，清除当前会话
+        if (error.status === 404 || error.message?.includes('对话不存在') || error.message?.includes('无效的对话ID')) {
+          this._currentConversation.next(null);
+          this._messages.next([]);
+        }
+        
         return of([]);
       })
     );

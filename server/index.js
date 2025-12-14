@@ -59,12 +59,14 @@ const User = require('./models/user');
 const AIConfig = require('./models/aiconfig');
 const AIAnalytics = require('./models/ai_analytics');
 const Product = require('./models/product');
-
 const Order = require('./models/order');
 const Category = require('./models/category');
-
 const Conversation = require('./models/conversation');
 const Message = require('./models/message');
+const Log = require('./models/log');
+// 群聊相关模型
+const GroupChat = require('./models/group_chat');
+const GroupMessage = require('./models/group_message');
 
 // 连接数据库
 const connectDB = async () => {
@@ -105,7 +107,7 @@ const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
 // 生成JWT令牌
 const generateToken = (user) => {
   return jwt.sign(
-    { id: user._id, email: user.email, role: user.role, shop_id: user.shop_id },
+    { id: user._id, sub: user._id, email: user.email, role: user.role, shop_id: user.shop_id },
     JWT_SECRET,
     { expiresIn: '24h' }
   );
@@ -159,6 +161,26 @@ app.get('/api/analytics/ai', verifyToken, async (req, res) => {
   } catch (error) {
     console.error('获取AI分析数据失败:', error);
     res.status(500).json({ message: '获取AI分析数据失败', error: error.message });
+  }
+});
+
+// 获取最新日志（商家端）
+app.get('/api/logs/latest', verifyToken, async (req, res) => {
+  try {
+    console.log('Received request: GET /api/logs/latest');
+    console.log('Request user:', req.user);
+    const shopId = req.user.shop_id;
+    console.log('Shop ID from token:', shopId);
+    // 获取最新的5条日志，按创建时间倒序排列
+    const latestLogs = await Log.find({ shop_id: shopId })
+      .sort({ created_at: -1 })
+      .limit(5)
+      .select('-_id -shop_id -__v');
+    console.log('Found logs:', latestLogs);
+    res.status(200).json(latestLogs);
+  } catch (error) {
+    console.error('获取最新日志失败:', error);
+    res.status(500).json({ message: '获取最新日志失败', error: error.message });
   }
 });
 
@@ -236,6 +258,24 @@ app.post(`${apiPrefix}/auth/login`, async (req, res) => {
     // 更新最后登录时间
     user.last_login_at = new Date();
     await user.save();
+    
+    // 记录登录日志
+    try {
+      await Log.create({
+        shop_id: user.shop_id,
+        user_id: user._id,
+        user_name: user.name || user.username,
+        action: 'user_login',
+        details: {
+          description: `${user.name || user.username} 登录了系统`
+        },
+        ip_address: req.ip,
+        user_agent: req.headers['user-agent'],
+        result: 'success'
+      });
+    } catch (logError) {
+      console.error('记录登录日志失败:', logError.message);
+    }
 
     // 返回用户信息和令牌，使用前端期望的格式
     res.json({
@@ -897,32 +937,113 @@ app.post(`${apiPrefix}/ai/chat`, async (req, res) => {
       return res.status(400).json({ message: '消息内容不能为空' });
     }
     
+    // 获取当前用户信息
+    let actualUserId = null;
+    let actualUserName = null;
+    
+    // 尝试从JWT令牌中获取用户信息
+    const token = req.headers.authorization?.split(' ')[1];
+    console.log('收到请求的Authorization:', req.headers.authorization);
+    console.log('提取的token:', token);
+    if (token) {
+      try {
+        // 解析JWT获取用户信息
+        console.log('开始验证JWT...');
+        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your_jwt_secret_key_here');
+        console.log('解析JWT成功，解码内容:', decoded);
+        
+        // 检查解码后的内容
+        if (!decoded.sub) {
+          console.error('JWT解码后没有sub字段');
+          return res.status(401).json({ 
+            success: false, 
+            message: '无效的JWT令牌 - 缺少用户ID',
+            error: 'JWT中缺少sub字段'
+          });
+        }
+        
+        actualUserId = decoded.sub;
+        console.log('从JWT中获取的用户ID:', actualUserId);
+        
+        const user = await User.findById(actualUserId);
+        console.log('查找用户结果:', user);
+        
+        if (!user) {
+          console.error('未找到用户:', actualUserId);
+          return res.status(401).json({ 
+            success: false, 
+            message: '无效的JWT令牌 - 用户不存在',
+            error: '用户不存在'
+          });
+        }
+        
+        actualUserName = user?.name || user?.username || `用户-${actualUserId}`;
+        console.log('获取用户信息成功:', { actualUserId, actualUserName });
+      } catch (authError) {
+        console.error('解析JWT令牌失败:', authError.message);
+        console.error('JWT验证错误详情:', authError);
+        console.error('JWT错误名称:', authError.name);
+        console.error('JWT错误栈:', authError.stack);
+        return res.status(401).json({ 
+          success: false, 
+          message: '无效的JWT令牌',
+          error: authError.message
+        });
+      }
+    } else {
+      console.error('没有提供Authorization头');
+      return res.status(401).json({ 
+        success: false, 
+        message: '缺少Authorization头' 
+      });
+    }
+    
+    // 如果没有有效的用户ID，返回错误
+    if (!actualUserId) {
+      console.error('没有有效的用户ID');
+      return res.status(401).json({ 
+        success: false, 
+        message: '需要有效的用户身份验证'
+      });
+    }
+    
+    console.log('实际用户ID:', actualUserId);
+    console.log('实际用户名:', actualUserName);
+    console.log('actualUserId是否有值:', !!actualUserId);
+    
     // 如果没有有效的conversationId，创建新的对话记录
     let isNewConversation = false;
+    console.log('当前conversationId:', conversationId);
+    console.log('conversationId是否有效:', conversationId ? mongoose.Types.ObjectId.isValid(conversationId) : false);
+    
     if (!conversationId || !mongoose.Types.ObjectId.isValid(conversationId)) {
+      console.log('开始创建新对话...');
       try {
-        // 获取当前用户信息
-        const token = req.headers.authorization?.split(' ')[1];
-        if (token) {
-          // 解析JWT获取用户信息
-          const decoded = jwt.verify(token, process.env.JWT_SECRET);
-          const userId = decoded.sub;
-          const user = await User.findById(userId);
-          
+        console.log('是否有实际用户ID:', !!actualUserId);
+        if (actualUserId) {
           // 创建新的对话记录
           const newConversation = await Conversation.create({
-            shop_id: user?.shop_id || null,
-            customer_user_id: userId || null,
+            shop_id: null,
+            customer_user_id: actualUserId,
+            customer_name: actualUserName,
             status: 'active',
-            last_message_at: new Date()
+            last_message_at: new Date(),
+            participants: [{
+              user_id: actualUserId,
+              user_name: actualUserName,
+              user_type: 'customer',
+              joined_at: new Date()
+            }]
           });
           
           conversationId = newConversation._id.toString();
           isNewConversation = true;
           console.log('创建了新的对话记录:', conversationId);
+          console.log('新对话详情:', newConversation);
         }
       } catch (authError) {
-        console.error('创建新对话失败（认证错误）:', authError.message);
+        console.error('创建新对话失败:', authError.message);
+        console.error('创建对话错误详情:', authError);
         // 继续使用临时ID，不影响用户体验
       }
     }
@@ -930,18 +1051,24 @@ app.post(`${apiPrefix}/ai/chat`, async (req, res) => {
     // 保存用户消息到数据库
     try {
       // 只有当conversationId是有效的ObjectId时才保存到数据库
-      if (mongoose.Types.ObjectId.isValid(conversationId)) {
-        const userMessage = await Message.create({
-          conversation_id: conversationId,
-          content: message,
-          sender_type: 'customer',
-          sender_id: userInfo?.id || 'anonymous',
-          sender_name: userInfo?.name || '匿名用户',
-          content_type: 'text',
-          message_direction: 'incoming',
-          message_type: 'normal'
-        });
+        if (mongoose.Types.ObjectId.isValid(conversationId)) {
+          const userMessage = await Message.create({
+            conversation_id: conversationId,
+            content: message,
+            sender_type: 'customer',
+            sender_id: actualUserId || 'anonymous',
+            sender_name: actualUserName || '匿名用户',
+            content_type: 'text',
+            message_direction: 'outgoing',
+            message_type: 'normal'
+          });
         console.log('用户消息已保存到数据库:', userMessage._id);
+        
+        // 更新对话的最后消息时间
+        await Conversation.updateOne(
+          { _id: conversationId },
+          { $set: { last_message_at: new Date(), last_message: message } }
+        );
       }
     } catch (dbError) {
       console.error('保存用户消息到数据库失败:', dbError.message);
@@ -1049,21 +1176,54 @@ app.put(`${apiPrefix}/ai/config`, verifyToken, async (req, res) => {
 // 创建新对话/通用对话
 app.post(`${apiPrefix}/conversations`, verifyToken, async (req, res) => {
   try {
-    const { user_id, user_name, user_avatar, initial_message, related } = req.body;
+    const { user_id, user_name, user_avatar, initial_message, related, title, type } = req.body;
     
     // 使用请求中的用户ID或当前登录用户ID
     const actualUserId = user_id || req.user.id;
     const actualUserName = user_name || `客户-${actualUserId}`;
     
+    // 验证并设置有效的对话类型
+    const validTypes = ['user_ai', 'user_merchant', 'mixed'];
+    const conversationType = validTypes.includes(type) ? type : 'user_ai';
+    
+    // 验证并设置有效的用户类型
+    const validUserTypes = ['customer', 'merchant', 'ai'];
+    let participantUserType = req.user.role;
+    
+    // 将商家角色映射到'merchant'类型
+    if (participantUserType === 'shop_owner' || participantUserType === 'shop_employee') {
+      participantUserType = 'merchant';
+    } else if (!validUserTypes.includes(participantUserType)) {
+      // 对于普通用户角色，使用'customer'作为用户类型
+      participantUserType = 'customer';
+    }
+    
+    // 确保用户名称不为空
+    const participantUserName = req.user.name || req.user.username || req.user.email || '用户';
+    
     // 创建新对话
     const conversation = await Conversation.create({
-      shop_id: req.user.shop_id,
+      shop_id: req.user.shop_id || null,
       customer_user_id: actualUserId,
       customer_name: actualUserName,
       user_id: actualUserId, // 兼容前端字段名
       user_name: actualUserName, // 兼容前端字段名
       related: related || {},
+      title: title || `与${actualUserName}的对话`,
+      type: conversationType, // 使用有效的对话类型
       status: 'active',
+      participants: [
+        { user_id: actualUserId, user_type: 'customer', user_name: actualUserName, avatar: user_avatar },
+        { user_id: req.user.id, user_type: participantUserType, user_name: participantUserName, avatar: req.user.avatar }
+      ],
+      metadata: {
+        auto_generated_title: true,
+        last_ai_response_at: null,
+        total_messages: 0,
+        customer_message_count: 0,
+        ai_message_count: 0,
+        merchant_message_count: 0
+      },
       created_at: new Date(),
       updated_at: new Date()
     });
@@ -1080,7 +1240,8 @@ app.post(`${apiPrefix}/conversations`, verifyToken, async (req, res) => {
         message_direction: 'outgoing', // 添加message_direction字段
         status: 'sent',
         created_at: new Date(),
-        updated_at: new Date()
+        updated_at: new Date(),
+        read_by: [{ user_id: actualUserId, user_name: actualUserName, read_at: new Date() }] // 自己发送的消息默认已读
       });
     }
     
@@ -1161,31 +1322,173 @@ app.post(`${apiPrefix}/conversations/with-history`, verifyToken, async (req, res
 
 
 
+// 归档对话
+app.put(`${apiPrefix}/conversations/:id/archive`, verifyToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    // 验证ID是否有效
+    if (!id || id === 'undefined' || id === 'null') {
+      return res.status(400).json({ message: '无效的对话ID' });
+    }
+    
+    // 验证MongoDB ID格式
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: '无效的对话ID格式' });
+    }
+    
+    // 验证对话是否存在
+    const conversation = await Conversation.findById(id);
+    if (!conversation) {
+      return res.status(404).json({ message: '对话不存在' });
+    }
+    
+    // 检查权限
+    if (req.user.role === 'customer') {
+      if (conversation.customer_user_id && conversation.customer_user_id.toString() !== req.user.id) {
+        return res.status(403).json({ message: '无权操作该对话' });
+      }
+    } else {
+      // 商家用户只能操作自己店铺的对话
+      const isShopConversation = conversation.shop_id && req.user.shop_id && conversation.shop_id.toString() === req.user.shop_id;
+      
+      if (!isShopConversation) {
+        return res.status(403).json({ message: '无权操作该对话' });
+      }
+    }
+    
+    // 归档对话
+    const updatedConversation = await Conversation.findByIdAndUpdate(
+      id,
+      { status: 'archived', updated_at: new Date() },
+      { new: true }
+    ).populate('category_id');
+    
+    // 将MongoDB的ObjectId转换为字符串
+    const formattedConversation = {
+      ...updatedConversation.toObject(),
+      id: updatedConversation._id.toString(),
+      _id: updatedConversation._id.toString(),
+      category_id: updatedConversation.category_id ? updatedConversation.category_id._id?.toString() || updatedConversation.category_id : null
+    };
+    
+    res.json(formattedConversation);
+  } catch (error) {
+    console.error('归档对话失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 恢复对话
+app.put(`${apiPrefix}/conversations/:id/unarchive`, verifyToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    // 验证ID是否有效
+    if (!id || id === 'undefined' || id === 'null') {
+      return res.status(400).json({ message: '无效的对话ID' });
+    }
+    
+    // 验证MongoDB ID格式
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: '无效的对话ID格式' });
+    }
+    
+    // 验证对话是否存在
+    const conversation = await Conversation.findById(id);
+    if (!conversation) {
+      return res.status(404).json({ message: '对话不存在' });
+    }
+    
+    // 检查权限
+    if (req.user.role === 'customer') {
+      if (conversation.customer_user_id && conversation.customer_user_id.toString() !== req.user.id) {
+        return res.status(403).json({ message: '无权操作该对话' });
+      }
+    } else {
+      // 商家用户只能操作自己店铺的对话
+      const isShopConversation = conversation.shop_id && req.user.shop_id && conversation.shop_id.toString() === req.user.shop_id;
+      
+      if (!isShopConversation) {
+        return res.status(403).json({ message: '无权操作该对话' });
+      }
+    }
+    
+    // 恢复对话
+    const updatedConversation = await Conversation.findByIdAndUpdate(
+      id,
+      { status: 'active', updated_at: new Date() },
+      { new: true }
+    ).populate('category_id');
+    
+    // 将MongoDB的ObjectId转换为字符串
+    const formattedConversation = {
+      ...updatedConversation.toObject(),
+      id: updatedConversation._id.toString(),
+      _id: updatedConversation._id.toString(),
+      category_id: updatedConversation.category_id ? updatedConversation.category_id._id?.toString() || updatedConversation.category_id : null
+    };
+    
+    res.json(formattedConversation);
+  } catch (error) {
+    console.error('恢复对话失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
 // 获取对话列表
 app.get(`${apiPrefix}/conversations`, verifyToken, async (req, res) => {
   try {
-    const { page = 1, page_size = 20, status, with_last_message, customer_user_id } = req.query;
+    console.log('=== 获取对话列表请求 ===');
+    console.log('用户ID:', req.user.id);
+    console.log('用户角色:', req.user.role);
+    console.log('查询参数:', req.query);
+    
+    const { page = 1, page_size = 20, status, with_last_message, customer_user_id, type, ai_handled } = req.query;
     
     // 根据用户角色构建不同的查询条件
     let query;
     if (req.user.role === 'shop_owner' || req.user.role === 'shop_employee') {
-      // 商家用户：可以查看所有属于该店铺的对话
-      query = { shop_id: req.user.shop_id };
+      console.log('商家用户查询对话');
+      // 商家用户：可以查看所有属于该店铺的对话，包括用户与智能体的对话
+      query = {
+        shop_id: req.user.shop_id
+      };
       
       // 商家可以通过customer_user_id过滤特定用户的对话
       if (customer_user_id) {
         query.customer_user_id = customer_user_id;
       }
+      
+      // 可以根据对话类型过滤
+      if (type) {
+        query.type = type;
+      }
+      
+      // 可以过滤是否由AI处理的对话
+      if (ai_handled !== undefined) {
+        query.ai_handled = ai_handled === 'true';
+      }
     } else {
+      console.log('普通用户查询对话，使用用户ID:', req.user.id);
       // 普通用户：只能查看自己的对话
-      query = { user_id: req.user.id };
+      // 重要：忽略前端传递的customer_user_id，使用当前登录用户ID
+      query = { customer_user_id: req.user.id };
+      
+      // 用户可以根据对话类型过滤
+      if (type) {
+        query.type = type;
+      }
     }
     
     if (status) {
       query.status = status;
     }
     
+    console.log('构建的查询条件:', query);
+    
     const total = await Conversation.countDocuments(query);
+    console.log('找到对话数量:', total);
     const conversations = await Conversation.find(query)
       .populate('category_id')
       .sort({ updated_at: -1 })
@@ -1209,6 +1512,569 @@ app.get(`${apiPrefix}/conversations`, verifyToken, async (req, res) => {
   } catch (error) {
     console.error('获取对话列表失败:', error.message);
     res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 诊断端点：检查用户对话
+app.get(`${apiPrefix}/diagnose/conversations`, verifyToken, async (req, res) => {
+  try {
+    console.log('=== 对话诊断 ===');
+    console.log('用户ID:', req.user.id);
+    console.log('用户角色:', req.user.role);
+    
+    // 直接查询数据库
+    const query = { customer_user_id: req.user.id };
+    console.log('查询条件:', query);
+    
+    const conversations = await Conversation.find(query)
+      .sort({ updated_at: -1 })
+      .limit(10);
+    
+    console.log('找到对话:', conversations.length);
+    
+    // 检查消息关联
+    let messageCount = 0;
+    for (const conv of conversations) {
+      const messages = await Message.countDocuments({ conversation_id: conv._id });
+      messageCount += messages;
+      console.log(`对话 ${conv._id}: ${messages} 条消息`);
+    }
+    
+    res.json({
+      user_id: req.user.id,
+      conversation_count: conversations.length,
+      message_count: messageCount,
+      conversations: conversations.map(conv => ({
+        id: conv._id,
+        title: conv.title,
+        status: conv.status,
+        last_message: conv.last_message,
+        last_message_at: conv.last_message_at,
+        created_at: conv.created_at
+      }))
+    });
+  } catch (error) {
+    console.error('对话诊断失败:', error.message);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ========================== 群聊 API ==========================
+
+// 获取用户的群聊列表
+app.get(`${apiPrefix}/group-chats`, verifyToken, async (req, res) => {
+  try {
+    const user_id = req.user.id;
+    const page = parseInt(req.query.page) || 1;
+    const page_size = parseInt(req.query.page_size) || 10;
+    
+    // 查询用户参与的群聊
+    const groupChats = await GroupChat.find({
+      'members.user_id': user_id
+    })
+    .sort({ 'statistics.last_message_at': -1 })
+    .skip((page - 1) * page_size)
+    .limit(page_size);
+    
+    const total = await GroupChat.countDocuments({
+      'members.user_id': user_id
+    });
+    
+    res.json({
+      group_chats: groupChats,
+      total,
+      page,
+      page_size
+    });
+  } catch (error) {
+    console.error('获取群聊列表失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 创建群聊（商家功能）
+app.post(`${apiPrefix}/group-chats`, verifyToken, async (req, res) => {
+  try {
+    // 只有商家可以创建群聊
+    if (req.user.role !== 'shop_owner') {
+      return res.status(403).json({ message: '权限不足' });
+    }
+    
+    const { name, description, product_id, settings, coupons, promotions } = req.body;
+    
+    // 获取商品信息
+    const product = await Product.findById(product_id);
+    if (!product) {
+      return res.status(404).json({ message: '商品不存在' });
+    }
+    
+    // 创建群聊
+    const groupChat = new GroupChat({
+      name,
+      description,
+      product_id,
+      product_name: product.name,
+      merchant_id: req.user.id,
+      merchant_name: req.user.name,
+      owner_id: req.user.id,
+      settings: settings || {},
+      coupons: coupons || [],
+      current_promotions: promotions || [],
+      members: [
+        {
+          user_id: req.user.id,
+          user_name: req.user.name,
+          user_type: 'merchant',
+          role: 'readonly_admin'
+        },
+        {
+          user_id: 'ai_agent',
+          user_name: '智能客服',
+          user_type: 'ai',
+          role: 'admin'
+        }
+      ],
+      statistics: {
+        total_members: 2 // 商家和AI
+      }
+    });
+    
+    await groupChat.save();
+    res.status(201).json({ group_chat: groupChat });
+  } catch (error) {
+    console.error('创建群聊失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 加入群聊
+app.post(`${apiPrefix}/group-chats/:id/join`, verifyToken, async (req, res) => {
+  try {
+    const group_chat_id = req.params.id;
+    const user_id = req.user.id;
+    
+    // 检查群聊是否存在
+    const groupChat = await GroupChat.findById(group_chat_id);
+    if (!groupChat) {
+      return res.status(404).json({ message: '群聊不存在' });
+    }
+    
+    // 检查用户是否已在群聊中
+    const isMember = groupChat.members.some(member => member.user_id === user_id);
+    if (isMember) {
+      return res.status(400).json({ message: '您已经是群聊成员' });
+    }
+    
+    // 加入群聊
+    groupChat.members.push({
+      user_id,
+      user_name: req.user.name,
+      user_type: 'customer',
+      role: 'member'
+    });
+    
+    // 更新统计信息
+    groupChat.statistics.total_members = groupChat.members.length;
+    
+    await groupChat.save();
+    
+    // 创建加入群聊的系统消息
+    const systemMessage = new GroupMessage({
+      group_chat_id,
+      content: `${req.user.name} 加入了群聊`,
+      sender_type: 'system',
+      sender_id: 'system',
+      sender_name: '系统',
+      content_type: 'system_notification',
+      message_direction: 'system',
+      message_type: 'system_announcement'
+    });
+    
+    await systemMessage.save();
+    
+    // 更新群聊统计信息
+    groupChat.statistics.total_messages++;
+    groupChat.statistics.last_message_at = systemMessage.created_at;
+    groupChat.statistics.last_message = systemMessage.content;
+    await groupChat.save();
+    
+    res.json({ message: '加入群聊成功', group_chat: groupChat });
+  } catch (error) {
+    console.error('加入群聊失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 获取群聊详情
+app.get(`${apiPrefix}/group-chats/:id`, verifyToken, async (req, res) => {
+  try {
+    const group_chat_id = req.params.id;
+    const user_id = req.user.id;
+    
+    // 检查群聊是否存在
+    const groupChat = await GroupChat.findById(group_chat_id);
+    if (!groupChat) {
+      return res.status(404).json({ message: '群聊不存在' });
+    }
+    
+    // 检查用户是否是群聊成员或商家
+    const isMember = groupChat.members.some(member => member.user_id === user_id);
+    const isMerchant = req.user.role === 'shop_owner' && groupChat.merchant_id.toString() === user_id;
+    
+    if (!isMember && !isMerchant) {
+      return res.status(403).json({ message: '权限不足' });
+    }
+    
+    res.json({ group_chat: groupChat });
+  } catch (error) {
+    console.error('获取群聊详情失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 发送群聊消息
+app.post(`${apiPrefix}/group-chats/:id/messages`, verifyToken, async (req, res) => {
+  try {
+    const group_chat_id = req.params.id;
+    const user_id = req.user.id;
+    const { content, content_type, attachments, quoted_message_id } = req.body;
+    
+    // 检查群聊是否存在
+    const groupChat = await GroupChat.findById(group_chat_id);
+    if (!groupChat) {
+      return res.status(404).json({ message: '群聊不存在' });
+    }
+    
+    // 检查用户是否是群聊成员
+    const member = groupChat.members.find(m => m.user_id === user_id);
+    if (!member) {
+      return res.status(403).json({ message: '您不是群聊成员' });
+    }
+    
+    // 检查是否允许发送消息
+    if (member.user_type === 'merchant' && !groupChat.settings.allow_merchant_message) {
+      return res.status(403).json({ message: '商家只能查看群聊，不能发送消息' });
+    }
+    
+    if (member.user_type === 'customer' && !groupChat.settings.allow_user_message) {
+      return res.status(403).json({ message: '当前群聊不允许发送消息' });
+    }
+    
+    // 创建消息
+    const message = new GroupMessage({
+      group_chat_id,
+      content,
+      sender_type: member.user_type,
+      sender_id: user_id,
+      sender_name: member.user_name,
+      content_type: content_type || 'text',
+      attachments: attachments || [],
+      quoted_message_id,
+      message_direction: member.user_type === 'customer' ? 'outgoing' : 'incoming',
+      message_type: 'normal'
+    });
+    
+    await message.save();
+    
+    // 更新群聊统计信息
+    groupChat.statistics.total_messages++;
+    groupChat.statistics.last_message_at = message.created_at;
+    groupChat.statistics.last_message = message.content;
+    
+    // 更新用户消息计数
+    if (member.user_type === 'customer') {
+      groupChat.statistics.user_message_count++;
+    } else if (member.user_type === 'ai') {
+      groupChat.statistics.ai_message_count++;
+    } else if (member.user_type === 'merchant') {
+      groupChat.statistics.merchant_message_count++;
+    }
+    
+    await groupChat.save();
+    
+    // 广播消息到所有群聊成员
+    broadcastGroupMessage(group_chat_id, {
+      event: 'group_message.received',
+      data: message
+    });
+    
+    // 如果是用户消息且允许AI响应，触发AI响应
+    if (member.user_type === 'customer' && groupChat.settings.allow_ai_response) {
+      handleAIGroupResponse(group_chat_id, message);
+    }
+    
+    res.status(201).json({ message });
+  } catch (error) {
+    console.error('发送群聊消息失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 获取群聊消息历史
+app.get(`${apiPrefix}/group-chats/:id/messages`, verifyToken, async (req, res) => {
+  try {
+    const group_chat_id = req.params.id;
+    const user_id = req.user.id;
+    const page = parseInt(req.query.page) || 1;
+    const page_size = parseInt(req.query.page_size) || 20;
+    
+    // 检查群聊是否存在
+    const groupChat = await GroupChat.findById(group_chat_id);
+    if (!groupChat) {
+      return res.status(404).json({ message: '群聊不存在' });
+    }
+    
+    // 检查用户是否是群聊成员或商家
+    const isMember = groupChat.members.some(member => member.user_id === user_id);
+    const isMerchant = req.user.role === 'shop_owner' && groupChat.merchant_id.toString() === user_id;
+    
+    if (!isMember && !isMerchant) {
+      return res.status(403).json({ message: '权限不足' });
+    }
+    
+    // 获取消息历史
+    const messages = await GroupMessage.find({ group_chat_id })
+      .sort({ created_at: -1 })
+      .skip((page - 1) * page_size)
+      .limit(page_size)
+      .sort({ created_at: 1 });
+    
+    const total = await GroupMessage.countDocuments({ group_chat_id });
+    
+    res.json({
+      messages,
+      total,
+      page,
+      page_size
+    });
+  } catch (error) {
+    console.error('获取群聊消息历史失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 退出群聊
+app.post(`${apiPrefix}/group-chats/:id/leave`, verifyToken, async (req, res) => {
+  try {
+    const group_chat_id = req.params.id;
+    const user_id = req.user.id;
+    
+    // 检查群聊是否存在
+    const groupChat = await GroupChat.findById(group_chat_id);
+    if (!groupChat) {
+      return res.status(404).json({ message: '群聊不存在' });
+    }
+    
+    // 检查用户是否是群聊成员
+    const memberIndex = groupChat.members.findIndex(member => member.user_id === user_id);
+    if (memberIndex === -1) {
+      return res.status(400).json({ message: '您不是群聊成员' });
+    }
+    
+    // 商家不能退出自己创建的群聊
+    if (req.user.role === 'shop_owner' && groupChat.merchant_id.toString() === user_id) {
+      return res.status(400).json({ message: '商家不能退出自己创建的群聊' });
+    }
+    
+    // 记录退出的成员信息
+    const leavingMember = groupChat.members[memberIndex];
+    
+    // 移除成员
+    groupChat.members.splice(memberIndex, 1);
+    
+    // 更新统计信息
+    groupChat.statistics.total_members = groupChat.members.length;
+    
+    await groupChat.save();
+    
+    // 创建退出群聊的系统消息
+    const systemMessage = new GroupMessage({
+      group_chat_id,
+      content: `${leavingMember.user_name} 退出了群聊`,
+      sender_type: 'system',
+      sender_id: 'system',
+      sender_name: '系统',
+      content_type: 'system_notification',
+      message_direction: 'system',
+      message_type: 'system_announcement'
+    });
+    
+    await systemMessage.save();
+    
+    // 更新群聊统计信息
+    groupChat.statistics.total_messages++;
+    groupChat.statistics.last_message_at = systemMessage.created_at;
+    groupChat.statistics.last_message = systemMessage.content;
+    await groupChat.save();
+    
+    // 广播消息
+    broadcastGroupMessage(group_chat_id, {
+      event: 'group_message.received',
+      data: systemMessage
+    });
+    
+    res.json({ message: '退出群聊成功' });
+  } catch (error) {
+    console.error('退出群聊失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 商家查看所有群聊
+app.get(`${apiPrefix}/merchant/group-chats`, verifyToken, async (req, res) => {
+  try {
+    // 只有商家可以查看所有群聊
+    if (req.user.role !== 'shop_owner') {
+      return res.status(403).json({ message: '权限不足' });
+    }
+    
+    const page = parseInt(req.query.page) || 1;
+    const page_size = parseInt(req.query.page_size) || 10;
+    
+    // 查询商家创建的所有群聊
+    const groupChats = await GroupChat.find({
+      merchant_id: req.user.id
+    })
+    .sort({ created_at: -1 })
+    .skip((page - 1) * page_size)
+    .limit(page_size);
+    
+    const total = await GroupChat.countDocuments({
+      merchant_id: req.user.id
+    });
+    
+    res.json({
+      group_chats: groupChats,
+      total,
+      page,
+      page_size
+    });
+  } catch (error) {
+    console.error('商家查看群聊失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 更新群聊设置（商家功能）
+app.put(`${apiPrefix}/group-chats/:id/settings`, verifyToken, async (req, res) => {
+  try {
+    // 只有商家可以更新群聊设置
+    if (req.user.role !== 'shop_owner') {
+      return res.status(403).json({ message: '权限不足' });
+    }
+    
+    const group_chat_id = req.params.id;
+    const { settings } = req.body;
+    
+    // 检查群聊是否存在且属于当前商家
+    const groupChat = await GroupChat.findOne({
+      _id: group_chat_id,
+      merchant_id: req.user.id
+    });
+    
+    if (!groupChat) {
+      return res.status(404).json({ message: '群聊不存在' });
+    }
+    
+    // 更新设置
+    groupChat.settings = { ...groupChat.settings, ...settings };
+    await groupChat.save();
+    
+    res.json({ group_chat: groupChat });
+  } catch (error) {
+    console.error('更新群聊设置失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 为群聊添加优惠券（商家功能）
+app.post(`${apiPrefix}/group-chats/:id/coupons`, verifyToken, async (req, res) => {
+  try {
+    // 只有商家可以添加优惠券
+    if (req.user.role !== 'shop_owner') {
+      return res.status(403).json({ message: '权限不足' });
+    }
+    
+    const group_chat_id = req.params.id;
+    const coupons = req.body.coupons;
+    
+    // 检查群聊是否存在且属于当前商家
+    const groupChat = await GroupChat.findOne({
+      _id: group_chat_id,
+      merchant_id: req.user.id
+    });
+    
+    if (!groupChat) {
+      return res.status(404).json({ message: '群聊不存在' });
+    }
+    
+    // 添加优惠券
+    groupChat.coupons = [...groupChat.coupons, ...coupons];
+    await groupChat.save();
+    
+    res.json({ group_chat: groupChat });
+  } catch (error) {
+    console.error('添加优惠券失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 用户对话诊断端点
+app.get(`${apiPrefix}/diagnose/user-conversations`, verifyToken, async (req, res) => {
+  try {
+    console.log('=== 用户对话诊断 ===');
+    console.log('用户ID:', req.user.id);
+    console.log('用户角色:', req.user.role);
+    console.log('JWT内容:', req.user);
+    
+    // 直接查询数据库
+    const query = { customer_user_id: req.user.id };
+    console.log('查询条件:', JSON.stringify(query));
+    
+    const conversations = await Conversation.find(query)
+      .sort({ last_message_at: -1 })
+      .limit(10);
+    
+    console.log('找到对话数量:', conversations.length);
+    
+    // 获取每个对话的消息数量
+    const conversationsWithStats = await Promise.all(
+      conversations.map(async (conv) => {
+        const messageCount = await Message.countDocuments({ conversation_id: conv._id });
+        return {
+          id: conv._id,
+          _id: conv._id,
+          customer_user_id: conv.customer_user_id,
+          customer_name: conv.customer_name,
+          user_id: conv.user_id,
+          user_name: conv.user_name,
+          last_message: conv.last_message,
+          last_message_at: conv.last_message_at,
+          status: conv.status,
+          message_count: messageCount,
+          shop_id: conv.shop_id
+        };
+      })
+    );
+    
+    res.json({
+      user_id: req.user.id,
+      user_role: req.user.role,
+      query_used: query,
+      conversation_count: conversations.length,
+      conversations: conversationsWithStats,
+      raw_conversations: conversations.map(c => ({
+        _id: c._id,
+        customer_user_id: c.customer_user_id,
+        customer_name: c.customer_name,
+        user_id: c.user_id,
+        user_name: c.user_name
+      }))
+    });
+    
+  } catch (error) {
+    console.error('用户对话诊断失败:', error);
+    res.status(500).json({ error: error.message });
   }
 });
 
@@ -1309,19 +2175,31 @@ app.post(`${apiPrefix}/conversations/order`, verifyToken, async (req, res) => {
 // 获取对话详情
 app.get(`${apiPrefix}/conversations/:id`, verifyToken, async (req, res) => {
   try {
+    const { id } = req.params;
+    
+    // 验证ID是否有效
+    if (!id || id === 'undefined' || id === 'null') {
+      return res.status(400).json({ message: '无效的对话ID' });
+    }
+    
+    // 验证MongoDB ID格式
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: '无效的对话ID格式' });
+    }
+    
     let conversation;
     
     // 根据用户类型使用不同的查询条件
     if (req.user.role === 'shop_owner' || req.user.role === 'shop_employee') {
       // 商家用户：通过shop_id查找
       conversation = await Conversation.findOne({ 
-        _id: req.params.id,
-        shop_id: req.user.shop_id 
+        _id: id,
+        shop_id: req.user.shop_id
       }).populate('category_id');
     } else {
       // 普通用户：通过customer_user_id查找
       conversation = await Conversation.findOne({ 
-        _id: req.params.id,
+        _id: id,
         customer_user_id: req.user.id 
       }).populate('category_id');
     }
@@ -1455,11 +2333,18 @@ app.put(`${apiPrefix}/conversations/:id/category`, verifyToken, async (req, res)
     if (req.user.role === 'shop_owner' || req.user.role === 'shop_employee') {
       console.log('查询店铺用户的会话:', { 
         _id: req.params.id,
-        shop_id: req.user.shop_id 
+        $or: [
+          { shop_id: req.user.shop_id },
+          { customer_user_id: req.user.id }
+        ]
       });
+      // 商家用户可以管理店铺的会话和自己作为普通用户创建的会话
       conversation = await Conversation.findOne({ 
         _id: req.params.id,
-        shop_id: req.user.shop_id 
+        $or: [
+          { shop_id: req.user.shop_id },
+          { customer_user_id: req.user.id }
+        ]
       });
     } else {
       console.log('查询普通用户的会话:', { 
@@ -1608,41 +2493,144 @@ app.post(`${apiPrefix}/conversations/product`, verifyToken, async (req, res) => 
 // 发送消息
 app.post(`${apiPrefix}/messages/send`, verifyToken, async (req, res) => {
   try {
-    const { conversation_id, content, content_type, sender_id, metadata } = req.body;
+    console.log('=== 开始发送消息 ===');
+    console.log('请求用户:', req.user);
+    console.log('请求体:', req.body);
+    
+    const { conversation_id, content, content_type, sender_id, metadata, ai_metadata } = req.body;
     
     if (!conversation_id || !content) {
       return res.status(400).json({ message: 'conversation_id和content不能为空' });
     }
     
     // 验证对话是否存在
+    console.log('验证对话是否存在:', conversation_id);
     const conversation = await Conversation.findById(conversation_id);
+    console.log('找到对话:', conversation);
+    
     if (!conversation) {
       return res.status(404).json({ message: '对话不存在' });
     }
     
+    // 检查用户是否有权限发送消息
+    console.log('检查用户权限 - 用户角色:', req.user.role);
+    if (req.user.role === 'customer' || req.user.role === 'user') {
+      console.log('普通用户权限检查 - conversation.customer_user_id:', conversation.customer_user_id);
+      console.log('普通用户权限检查 - req.user.id:', req.user.id);
+      if (!conversation.customer_user_id || conversation.customer_user_id.toString() !== req.user.id) {
+        return res.status(403).json({ message: '无权访问该对话' });
+      }
+    } else {
+      // 商家用户只能访问自己店铺的对话
+      console.log('商家用户权限检查 - conversation.shop_id:', conversation.shop_id);
+      console.log('商家用户权限检查 - req.user.shop_id:', req.user.shop_id);
+      if (!conversation.shop_id || !req.user.shop_id || (conversation.shop_id && req.user.shop_id && conversation.shop_id.toString() !== req.user.shop_id)) {
+        return res.status(403).json({ message: '无权访问该对话' });
+      }
+    }
+    
     // 创建消息
+    const sender_type = req.user.role === 'shop_owner' || req.user.role === 'shop_employee' ? 'service' : 'customer';
     const message = await Message.create({
       conversation_id,
       content,
-      sender_type: req.user.role === 'shop_owner' || req.user.role === 'shop_employee' ? 'service' : 'customer',
+      sender_type,
       sender_id: sender_id || req.user.id,
       sender_name: req.user.name || req.user.email || '用户',
       content_type: content_type || 'text',
-      message_direction: req.user.role === 'shop_owner' || req.user.role === 'shop_employee' ? 'outgoing' : 'incoming',
+      message_direction: sender_type === 'service' ? 'outgoing' : 'incoming',
       status: 'sent',
       metadata: metadata || {},
+      ai_metadata: ai_metadata || {},
+      read_by: [{ 
+        user_id: req.user.id, 
+        user_name: req.user.name || req.user.email || '用户', 
+        read_at: new Date() 
+      }], // 自己发送的消息默认已读
       created_at: new Date(),
       updated_at: new Date()
     });
     
-    // 更新对话的更新时间
+    // 更新对话的最后一条消息和元数据
     await Conversation.findByIdAndUpdate(conversation_id, {
-      updated_at: new Date()
+      last_message: content,
+      last_message_at: new Date(),
+      updated_at: new Date(),
+      $inc: { 'metadata.total_messages': 1 }, // 增加消息计数
+      $set: {
+        'metadata.last_message_type': content_type || 'text',
+        'metadata.last_sender_type': sender_type
+      }
     });
+    
+    // 如果是AI回复消息，更新对话的AI处理标记
+    if (sender_type === 'ai') {
+      await Conversation.findByIdAndUpdate(conversation_id, {
+        ai_handled: true
+      });
+    }
     
     res.status(201).json(message);
   } catch (error) {
     console.error('发送消息失败:', error.message);
+    console.error('错误堆栈:', error.stack);
+    res.status(500).json({ message: '服务器错误', error: error.message, stack: error.stack });
+  }
+});
+
+// 用户端搜索对话
+app.get(`${apiPrefix}/conversations/search`, verifyToken, async (req, res) => {
+  try {
+    const { keyword, type, status, page = 1, page_size = 20 } = req.query;
+    
+    // 只有用户可以使用搜索功能
+    if (req.user.role !== 'customer') {
+      return res.status(403).json({ message: '只有用户可以使用搜索功能' });
+    }
+    
+    // 构建查询条件
+    const query = { customer_user_id: req.user.id };
+    
+    if (type) {
+      query.type = type;
+    }
+    
+    if (status) {
+      query.status = status;
+    }
+    
+    // 添加关键词搜索
+    if (keyword) {
+      query.$or = [
+        { title: { $regex: keyword, $options: 'i' } },
+        { last_message: { $regex: keyword, $options: 'i' } },
+        { 'customer_info.name': { $regex: keyword, $options: 'i' } }
+      ];
+    }
+    
+    const total = await Conversation.countDocuments(query);
+    const conversations = await Conversation.find(query)
+      .populate('category_id')
+      .sort({ updated_at: -1 })
+      .skip((page - 1) * page_size)
+      .limit(parseInt(page_size));
+    
+    // 将MongoDB的ObjectId转换为字符串
+    const formattedConversations = conversations.map(conversation => ({
+      ...conversation.toObject(),
+      id: conversation._id.toString(),
+      _id: conversation._id.toString(), // 同时转换_id字段
+      category_id: conversation.category_id ? conversation.category_id._id?.toString() || conversation.category_id : null
+    }));
+    
+    res.json({
+      conversations: formattedConversations,
+      total,
+      page: parseInt(page),
+      page_size: parseInt(page_size)
+    });
+  } catch (error) {
+    console.error('搜索对话失败:', error.message);
     res.status(500).json({ message: '服务器错误', error: error.message });
   }
 });
@@ -1651,33 +2639,87 @@ app.post(`${apiPrefix}/messages/send`, verifyToken, async (req, res) => {
 app.get(`${apiPrefix}/conversations/:conversationId/messages`, verifyToken, async (req, res) => {
   try {
     const { conversationId } = req.params;
-    const { limit = 20, offset = 0, sort_by = 'created_at', sort_order = 'asc' } = req.query;
+    const { limit = 20, offset = 0, sort_by = 'created_at', sort_order = 'asc', include_archived = 'false' } = req.query;
+    
+    console.log('=== 获取对话消息请求 ===');
+    console.log('对话ID:', conversationId);
+    console.log('用户ID:', req.user.id);
+    console.log('用户角色:', req.user.role);
+    console.log('查询参数:', req.query);
     
     // 验证conversationId是否有效
-    if (!conversationId || conversationId === 'undefined') {
+    if (!conversationId || conversationId === 'undefined' || conversationId === 'null') {
+      console.error('无效的对话ID:', conversationId);
       return res.status(400).json({ message: '无效的对话ID' });
+    }
+    
+    // 验证MongoDB ID格式
+    if (!mongoose.Types.ObjectId.isValid(conversationId)) {
+      console.error('无效的对话ID格式:', conversationId);
+      // 尝试查找非标准ID的对话
+      const conversation = await Conversation.findOne({
+        $or: [
+          { id: conversationId },
+          { conversation_id: conversationId }
+        ]
+      });
+      
+      if (conversation) {
+        console.log('找到对话，实际ID为:', conversation._id);
+        // 重定向到正确的ID
+        return res.redirect(`/api/conversations/${conversation._id}/messages?${Object.keys(req.query).map(key => `${key}=${req.query[key]}`).join('&')}`);
+      }
+      
+      return res.status(400).json({ message: '无效的对话ID格式' });
     }
     
     // 验证对话是否存在
     const conversation = await Conversation.findById(conversationId);
     if (!conversation) {
+      console.error('对话不存在:', conversationId);
       return res.status(404).json({ message: '对话不存在' });
     }
     
+    console.log('找到对话:', {
+      id: conversation._id,
+      用户: conversation.customer_user_id,
+      店铺: conversation.shop_id,
+      状态: conversation.status
+    });
+    
     // 检查用户是否有权限访问该对话
+    console.log('检查权限...');
     if (req.user.role === 'customer') {
-      if (conversation.customer_user_id.toString() !== req.user.id.toString()) {
+      console.log('用户角色: customer');
+      if (conversation.customer_user_id && conversation.customer_user_id.toString() !== req.user.id.toString()) {
+        console.error('权限不足: 用户ID不匹配');
         return res.status(403).json({ message: '无权访问该对话' });
       }
     } else {
       // 检查商家用户是否有权限访问该对话
-      if (conversation.shop_id && conversation.shop_id.toString() !== req.user.shop_id?.toString()) {
+      console.log('用户角色:', req.user.role);
+      console.log('用户店铺ID:', req.user.shop_id);
+      console.log('对话店铺ID:', conversation.shop_id);
+      
+      const isShopConversation = conversation.shop_id && conversation.shop_id.toString() === req.user.shop_id?.toString();
+      
+      if (!isShopConversation) {
+        console.error('权限不足: 店铺ID不匹配或对话不属于该店铺');
         return res.status(403).json({ message: '无权访问该对话' });
       }
     }
     
     const query = { conversation_id: conversationId };
+    console.log('消息查询条件:', query);
+    
+    // 根据用户类型过滤消息
+    if (req.user.role === 'customer' && include_archived === 'false') {
+      // 用户只能看到非存档的消息
+      query.status = { $ne: 'archived' };
+    }
+    
     const total = await Message.countDocuments(query);
+    console.log('找到消息数量:', total);
     
     // 查询消息列表
     const messages = await Message.find(query)
@@ -1685,10 +2727,63 @@ app.get(`${apiPrefix}/conversations/:conversationId/messages`, verifyToken, asyn
       .skip(parseInt(offset))
       .limit(parseInt(limit));
     
-    res.status(200).json({ messages, total });
+    console.log('返回消息数量:', messages.length);
+    
+    // 标记消息为已读
+    if (messages.length > 0) {
+      const messageIds = messages.map(msg => msg._id);
+      await Message.updateMany(
+        { _id: { $in: messageIds }, 'read_by.user_id': { $ne: req.user.id } },
+        { $push: { read_by: { user_id: req.user.id, user_name: req.user.name || req.user.email || '用户', read_at: new Date() } } }
+      );
+      console.log('已标记消息为已读');
+    }
+    
+    res.status(200).json({ 
+      items: messages, 
+      total, 
+      has_more: total > parseInt(offset) + messages.length,
+      limit: parseInt(limit),
+      offset: parseInt(offset)
+    });
   } catch (error) {
     console.error('获取对话消息失败:', error.message);
+    console.error('错误堆栈:', error.stack);
     res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 备用消息API - 更简单的版本
+app.get(`${apiPrefix}/messages/conversation/:conversationId`, verifyToken, async (req, res) => {
+  try {
+    const { conversationId } = req.params;
+    
+    console.log('=== 备用消息API调用 ===');
+    console.log('对话ID:', conversationId);
+    console.log('用户:', req.user.id, req.user.role);
+    
+    // 简单验证
+    if (!conversationId) {
+      return res.status(400).json({ error: '对话ID不能为空' });
+    }
+    
+    // 查询消息
+    const messages = await Message.find({ conversation_id: conversationId })
+      .sort({ created_at: 1 })  // 按时间正序排列
+      .limit(100);  // 限制最多100条
+    
+    console.log('找到消息:', messages.length);
+    
+    // 简化的响应格式
+    res.json({
+      success: true,
+      count: messages.length,
+      messages: messages
+    });
+    
+  } catch (error) {
+    console.error('备用消息API失败:', error);
+    res.status(500).json({ error: '获取消息失败' });
   }
 });
 
@@ -1723,13 +2818,16 @@ app.get(`${apiPrefix}/messages`, verifyToken, async (req, res) => {
     
     // 根据用户类型验证权限
     if (req.user.role === 'shop_owner' || req.user.role === 'shop_employee') {
-      // 商家用户：必须属于同一个店铺
-      if (conversation.shop_id.toString() !== req.user.shop_id.toString()) {
+      // 商家用户：可以访问店铺会话或自己作为普通用户创建的会话
+      const isShopConversation = conversation.shop_id && req.user.shop_id && conversation.shop_id.toString() === req.user.shop_id;
+      const isOwnConversation = conversation.customer_user_id && conversation.customer_user_id.toString() === req.user.id;
+      
+      if (!isShopConversation && !isOwnConversation) {
         return res.status(403).json({ message: '无权访问该对话的消息' });
       }
     } else {
       // 普通用户：必须是对话的参与者
-      if (conversation.customer_user_id.toString() !== req.user.id.toString()) {
+      if (conversation.customer_user_id && conversation.customer_user_id.toString() !== req.user.id) {
         return res.status(403).json({ message: '无权访问该对话的消息' });
       }
     }
@@ -1775,12 +2873,12 @@ app.get(`${apiPrefix}/messages/:id`, verifyToken, async (req, res) => {
     // 根据用户类型验证权限
     if (req.user.role === 'shop_owner' || req.user.role === 'shop_employee') {
       // 商家用户：必须属于同一个店铺
-      if (conversation.shop_id.toString() !== req.user.shop_id.toString()) {
+      if (!conversation.shop_id || !req.user.shop_id || conversation.shop_id.toString() !== req.user.shop_id) {
         return res.status(403).json({ message: '无权访问该消息' });
       }
     } else {
       // 普通用户：必须是对话的参与者
-      if (conversation.customer_user_id.toString() !== req.user.id.toString()) {
+      if (!conversation.customer_user_id || conversation.customer_user_id.toString() !== req.user.id) {
         return res.status(403).json({ message: '无权访问该消息' });
       }
     }
@@ -1797,18 +2895,43 @@ app.put(`${apiPrefix}/messages/:id/read`, verifyToken, async (req, res) => {
   try {
     const messageId = req.params.id;
     
-    // 更新消息状态
-    const message = await Message.findByIdAndUpdate(
-      messageId,
-      { status: 'read', read_at: new Date() },
-      { new: true }
-    );
-    
+    // 获取消息以验证权限
+    const message = await Message.findById(messageId);
     if (!message) {
       return res.status(404).json({ message: '消息不存在' });
     }
     
-    res.json({ success: true, message });
+    // 验证用户是否有权限访问该消息
+    const conversation = await Conversation.findById(message.conversation_id);
+    if (!conversation) {
+      return res.status(404).json({ message: '对话不存在' });
+    }
+    
+    // 检查权限
+    if (req.user.role === 'customer') {
+      if (!conversation.customer_user_id || conversation.customer_user_id.toString() !== req.user.id) {
+        return res.status(403).json({ message: '无权访问该消息' });
+      }
+    } else {
+      // 商家用户只能访问自己店铺的消息
+      const isShopConversation = conversation.shop_id && req.user.shop_id && conversation.shop_id.toString() === req.user.shop_id;
+      
+      if (!isShopConversation) {
+        return res.status(403).json({ message: '无权访问该消息' });
+      }
+    }
+    
+    // 更新消息已读状态
+    const updatedMessage = await Message.findByIdAndUpdate(
+      messageId,
+      {
+        $addToSet: { read_by: { user_id: req.user.id, user_name: req.user.name || req.user.email || '用户', read_at: new Date() } },
+        $set: { status: 'read' }
+      },
+      { new: true }
+    );
+    
+    res.json({ success: true, message: updatedMessage });
   } catch (error) {
     console.error('标记消息已读失败:', error.message);
     res.status(500).json({ message: '服务器错误', error: error.message });
@@ -2127,7 +3250,7 @@ wss.on('connection', async (ws, req) => {
         return;
       }
 
-      // 处理新消息
+      // 处理单聊消息
       if (data.event === 'message.send') {
         const { conversation_id, content, content_type } = data.data;
         
@@ -2158,8 +3281,67 @@ wss.on('connection', async (ws, req) => {
 
         return;
       }
+      // 处理群聊消息
+      else if (data.event === 'group_message.send') {
+        const { group_chat_id, content, content_type, sender_name } = data.data;
+        
+        // 检查用户是否有权访问该群聊
+        const groupChat = await GroupChat.findById(group_chat_id);
+        if (!groupChat) {
+          ws.send(JSON.stringify({ event: 'error', data: { message: '群聊不存在' } }));
+          return;
+        }
+
+        // 验证用户是否是群聊成员
+        const isMember = groupChat.members.some(member => member.user_id.toString() === client.userId);
+        const isMerchant = client.userInfo.role === 'merchant' && groupChat.shop_id && groupChat.shop_id.toString() === client.userInfo.shop_id;
+        
+        if (!isMember && !isMerchant) {
+          ws.send(JSON.stringify({ event: 'error', data: { message: '无权访问该群聊' } }));
+          return;
+        }
+
+        // 创建新的群聊消息
+        const newGroupMessage = new GroupMessage({
+          group_chat_id,
+          content,
+          sender_type: client.userInfo.role === 'user' ? 'customer' : 'merchant',
+          sender_id: client.userId,
+          sender_name: sender_name || client.userInfo.name || '用户',
+          content_type: content_type || 'text',
+          status: 'sent',
+          created_at: new Date()
+        });
+
+        await newGroupMessage.save();
+
+        // 更新群聊统计信息
+        groupChat.statistics.total_messages++;
+        groupChat.statistics.last_message_at = new Date();
+        groupChat.statistics.last_message = content;
+        if (client.userInfo.role === 'user') {
+          groupChat.statistics.customer_message_count++;
+        } else {
+          groupChat.statistics.merchant_message_count++;
+        }
+        await groupChat.save();
+
+        // 广播群聊消息
+        broadcastGroupMessage(group_chat_id, {
+          event: 'group_message.received',
+          data: newGroupMessage
+        });
+
+        // 如果是用户发送的消息，触发AI回复
+        if (client.userInfo.role === 'user') {
+          handleAIGroupResponse(group_chat_id, newGroupMessage);
+        }
+
+        return;
+      }
     } catch (error) {
       console.error('处理WebSocket消息失败:', error.message);
+      console.error('错误详情:', error);
     }
   });
 
@@ -2212,6 +3394,138 @@ const broadcastMessage = async (conversationId, message) => {
     });
   } catch (error) {
     console.error('广播消息失败:', error.message);
+  }
+};
+
+// 广播群聊消息到所有群聊成员
+const broadcastGroupMessage = async (groupChatId, message) => {
+  try {
+    // 获取群聊信息
+    const groupChat = await GroupChat.findById(groupChatId);
+    if (!groupChat) return;
+
+    // 获取需要通知的用户ID列表
+    const userIds = groupChat.members.map(member => member.user_id);
+    
+    // 添加商家用户（如果群聊有商家）
+    if (groupChat.merchant_id) {
+      userIds.push(groupChat.merchant_id.toString());
+    }
+
+    // 去重用户ID列表
+    const uniqueUserIds = [...new Set(userIds)];
+
+    // 发送消息到所有相关客户端
+    uniqueUserIds.forEach(userId => {
+      const client = connectedClients.get(userId);
+      if (client && client.ws.readyState === WebSocket.OPEN) {
+        try {
+          client.ws.send(JSON.stringify(message));
+        } catch (error) {
+          console.error(`发送群聊消息到客户端失败: ${userId}`, error.message);
+        }
+      }
+    });
+  } catch (error) {
+    console.error('广播群聊消息失败:', error.message);
+  }
+};
+
+// 处理群聊中的AI响应
+const handleAIGroupResponse = async (groupChatId, userMessage) => {
+  try {
+    // 获取群聊信息
+    const groupChat = await GroupChat.findById(groupChatId);
+    if (!groupChat) {
+      console.error('群聊不存在:', groupChatId);
+      return;
+    }
+
+    // 构建用户信息
+    const userInfo = {
+      user_id: userMessage.sender_id,
+      name: userMessage.sender_name,
+      role: 'customer'
+    };
+
+    // 如果有店铺ID，添加到用户信息中
+    if (groupChat.shop_id) {
+      userInfo.shop_id = groupChat.shop_id;
+    }
+
+    // 获取群聊中的优惠券和促销信息
+    const context = {
+      group_name: groupChat.name,
+      product_name: groupChat.product_name,
+      coupons: groupChat.coupons,
+      promotions: groupChat.current_promotions
+    };
+
+    // 构建AI提示
+    const aiPrompt = `
+你是群聊中的智能客服，请根据以下上下文响应用户的问题：
+
+群聊信息：
+- 群聊名称：${context.group_name}
+- 产品：${context.product_name}
+
+当前优惠信息：
+${context.coupons.map(coupon => `- ${coupon.name}: ${coupon.description}，有效期至：${coupon.expire_date}`).join('\n')}
+
+当前促销活动：
+${context.promotions.map(promotion => `- ${promotion.name}: ${promotion.description}，有效期至：${promotion.expire_date}`).join('\n')}
+
+用户问题：${userMessage.content}
+`;
+
+    // 调用Coze API
+    const cozeResponse = await cozeService.sendMessage(
+      aiPrompt,
+      groupChatId,
+      userInfo
+    );
+
+    // 提取AI回复内容
+    const aiMessageContent = cozeResponse.data?.messages?.find(msg => msg.role === 'assistant')?.content || '我无法理解您的问题，请再试一次。';
+
+    // 创建AI消息
+    const aiMessage = new GroupMessage({
+      group_chat_id: groupChatId,
+      content: aiMessageContent,
+      sender_type: 'ai',
+      sender_id: 'ai_agent',
+      sender_name: '智能客服',
+      content_type: 'text',
+      message_direction: 'incoming',
+      message_type: 'normal',
+      ai_metadata: {
+        prompt_tokens: cozeResponse.data?.prompt_tokens || 0,
+        completion_tokens: cozeResponse.data?.completion_tokens || 0,
+        model: cozeResponse.data?.model || '',
+        response_time: cozeResponse.data?.response_time || 0,
+        coze_request_id: cozeResponse.data?.coze_request_id || '',
+        coze_response_id: cozeResponse.data?.coze_response_id || ''
+      }
+    });
+
+    await aiMessage.save();
+
+    // 更新群聊统计信息
+    groupChat.statistics.total_messages++;
+    groupChat.statistics.last_message_at = aiMessage.created_at;
+    groupChat.statistics.last_message = aiMessage.content;
+    groupChat.statistics.ai_message_count++;
+    await groupChat.save();
+
+    // 广播AI消息到所有群聊成员
+    broadcastGroupMessage(groupChatId, {
+      event: 'group_message.received',
+      data: aiMessage
+    });
+
+  } catch (error) {
+    console.error('处理群聊AI响应失败:', error.message);
+    console.error('错误详情:', error);
   }
 };
 

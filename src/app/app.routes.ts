@@ -29,7 +29,7 @@ export const routes: Routes = [
       },
       {
           path: 'console-overview',
-          loadComponent: () => import('../pages/ConsoleOverview/console-overview.component').then(m => m.ConsoleOverviewComponent),
+          loadComponent: () => import('../pages/Dashboard/ConsoleOverview/console-overview.component').then(m => m.ConsoleOverviewComponent),
           title: '控制台概览'
         },
       {
@@ -71,11 +71,7 @@ export const routes: Routes = [
         redirectTo: 'chat',
         pathMatch: 'full'
       },
-      {
-        path: 'chat',
-        loadComponent: () => import('../pages/UserChat/user-chat.component').then(m => m.UserChatComponent),
-        title: '在线咨询'
-      },
+      {        path: 'chat',        loadComponent: () => import('../pages/UserChat/user-chat.component').then(m => m.UserChatComponent),        title: '在线咨询'      },      {        path: 'chat/:id',        loadComponent: () => import('../pages/UserChat/user-chat.component').then(m => m.UserChatComponent),        title: '对话详情'      },
       {
         path: 'chat-history',
         loadComponent: () => import('../pages/UserChatHistory/user-chat-history.component').then(m => m.UserChatHistoryComponent),
@@ -106,7 +102,24 @@ export const routes: Routes = [
         loadComponent: () => import('../pages/Debug/debug.component').then(m => m.DebugComponent),
         title: '调试信息'
       },
+      {    path: 'group-chats',    loadComponent: () => import('../pages/UserGroupChat/user-group-chat.component').then(m => m.UserGroupChatComponent),    title: '我的群聊'  },  {    path: 'group-chats/:id',    loadComponent: () => import('../pages/GroupChatRoom/group-chat-room.component').then(m => m.GroupChatRoomComponent),    title: '群聊'  },
 
+    ]
+  },
+  // 商家端路由
+  {
+    path: 'merchant',
+    children: [
+      {
+        path: 'group-chats',
+        loadComponent: () => import('../pages/merchant/group-chats/merchant-group-chats.component').then(m => m.MerchantGroupChatsComponent),
+        title: '群聊管理'
+      },
+      {
+        path: 'group-chats/:id',
+        loadComponent: () => import('../pages/merchant/group-chats/merchant-group-chat-details.component').then(m => m.MerchantGroupChatDetailsComponent),
+        title: '群聊详情'
+      }
     ]
   },
   {

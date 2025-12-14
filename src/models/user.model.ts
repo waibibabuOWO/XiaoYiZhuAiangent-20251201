@@ -38,7 +38,8 @@ export enum UserRole {
   SUPERVISOR = 'supervisor',
   MANAGER = 'manager',
   VIEWER = 'viewer',
-  USER = 'user' // 普通用户角色
+  USER = 'user', // 普通用户角色
+  SHOP_OWNER = 'shop_owner' // 商家角色
 }
 
 export enum OnlineStatus {

@@ -36,3 +36,76 @@
   font-size: 1rem;
   color: #757575;
 }
+
+/* 日志部分样式优化 */
+.logs-section {
+  margin-top: 30px;
+}
+
+.logs-section h3 {
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: #333;
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.logs-list {
+  background-color: #fafafa;
+  border-radius: 8px;
+  padding: 10px 0;
+}
+
+.log-item {
+  display: flex;
+  padding: 12px 20px;
+  border-bottom: 1px solid #eee;
+  align-items: center;
+  transition: background-color 0.2s ease;
+}
+
+.log-item:last-child {
+  border-bottom: none;
+}
+
+.log-item:hover {
+  background-color: #f5f5f5;
+}
+
+.log-time {
+  flex: 0 0 160px;
+  font-size: 0.85rem;
+  color: #666;
+  font-family: monospace;
+}
+
+.log-content {
+  flex: 1;
+  font-size: 0.9rem;
+  color: #333;
+}
+
+.log-user {
+  font-weight: 500;
+  color: #1976d2;
+  margin-right: 8px;
+}
+
+.log-action {
+  font-weight: 400;
+  color: #333;
+  margin-right: 8px;
+}
+
+.log-details {
+  font-style: italic;
+  color: #666;
+}
+
+.no-logs {
+  text-align: center;
+  padding: 20px;
+  color: #999;
+  font-style: italic;
+}

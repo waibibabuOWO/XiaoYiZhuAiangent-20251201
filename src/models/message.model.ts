@@ -11,6 +11,12 @@ export interface Message {
   content_type: ContentType;
   status: MessageStatus;
   read_at?: string;
+  read_by?: Array<{
+    user_id: string;
+    user_type: 'customer' | 'service' | 'ai' | 'system';
+    user_name?: string;
+    read_at: string;
+  }>; // 已读用户列表
   attachments?: Attachment[];
   quoted_message_id?: string;
   quoted_message?: Message;
@@ -23,6 +29,15 @@ export interface Message {
   message_direction: MessageDirection;
   message_type?: MessageType | 'text' | 'image' | 'file' | 'system'; // 兼容现有类型
   metadata?: Record<string, any>;
+  ai_metadata?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    total_tokens?: number;
+    model?: string;
+    response_time?: number;
+    conversation_id?: string;
+    [key: string]: any;
+  }; // AI相关元数据
 }
 
 export enum SenderType {

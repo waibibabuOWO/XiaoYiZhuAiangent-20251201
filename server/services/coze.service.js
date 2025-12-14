@@ -67,15 +67,43 @@ class CozeService {
       // 调用Coze API发送消息
       const response = await axios.post(this.baseUrl, requestData, { headers });
       
-      console.log('Coze API响应:', response.data);
+      console.log('Coze API完整响应:', response.data);
+      console.log('Coze API响应状态码:', response.status);
+      console.log('Coze API响应头:', response.headers);
+      console.log('Coze API响应messages字段:', JSON.stringify(response.data.messages, null, 2));
       
       // 保存用户问题与requestId的对应关系，用于后续获取结果
       this.messageStore.set(requestId, message);
       
       // 从messages数组中提取AI的主要回答内容
-      const aiAnswer = response.data.messages?.find(msg => 
+      // 先寻找type为answer的assistant消息
+      let aiAnswer = response.data.messages?.find(msg => 
         msg.role === 'assistant' && msg.type === 'answer'
       )?.content || '';
+      
+      // 如果没有找到，尝试寻找type为text的assistant消息（Coze API可能返回这种类型）
+      if (!aiAnswer && response.data.messages) {
+        const textMessage = response.data.messages.find(msg => 
+          msg.role === 'assistant' && msg.type === 'text'
+        );
+        if (textMessage) {
+          aiAnswer = textMessage.content;
+          console.log('找到type为text的assistant消息:', textMessage);
+        } else {
+          // 如果还是没有找到，尝试直接找assistant角色的消息，不考虑type
+          const assistantMessage = response.data.messages.find(msg => 
+            msg.role === 'assistant'
+          );
+          if (assistantMessage) {
+            aiAnswer = assistantMessage.content;
+            console.log('找到assistant消息（不考虑type）:', assistantMessage);
+          } else {
+            console.log('没有找到assistant角色的消息');
+          }
+        }
+      }
+      
+      console.log('最终提取的AI回答:', aiAnswer);
 
       // 提取所有assistant角色的消息，用于后续处理
       const assistantMessages = response.data.messages?.filter(msg => 
@@ -222,16 +250,22 @@ class CozeService {
       // 调用Coze API获取聊天结果
       const response = await axios.post(this.baseUrl, requestData, { headers });
       
-      console.log('Coze API响应:', response.data);
+      console.log('Coze API完整响应:', response.data);
+      console.log('Coze API响应状态码:', response.status);
+      console.log('Coze API响应头:', response.headers);
+      console.log('Coze API响应messages字段:', JSON.stringify(response.data.messages, null, 2));
       
       // 处理API响应，转换为预期的格式
       let messages = [];
       if (response.data && response.data.messages) {
         // 如果API返回了messages数组，检查是否为空
+        console.log('messages数组长度:', response.data.messages.length);
         if (response.data.messages.length > 0) {
           messages = response.data.messages;
+          console.log('使用API返回的messages数组');
         } else {
           // 如果messages数组为空，使用默认消息
+          console.log('messages数组为空，使用默认消息');
           messages = [
             {
               role: 'assistant',
@@ -243,6 +277,7 @@ class CozeService {
         }
       } else if (response.data && response.data.content) {
         // 如果API返回了单个content字段，转换为messages数组
+        console.log('API返回了单个content字段:', response.data.content);
         messages = [
           {
             role: 'user',
@@ -259,6 +294,8 @@ class CozeService {
         ];
       } else {
         // 如果API响应格式不符合预期，使用默认消息
+        console.log('API响应格式不符合预期，使用默认消息');
+        console.log('完整响应数据:', JSON.stringify(response.data, null, 2));
         messages = [
           {
             role: 'assistant',
@@ -296,6 +333,12 @@ class CozeService {
               message_type: 'automatic_reply'
             });
             console.log('AI回复已保存到数据库');
+            
+            // 更新对话的最后消息时间
+            await Conversation.updateOne(
+              { _id: conversationId },
+              { $set: { last_message_at: new Date(), last_message: aiMessage.content } }
+            );
           }
         }
       } catch (dbError) {

@@ -1,0 +1,171 @@
+<div class="group-chat-room-container">
+  <div class="header">
+    <button mat-icon-button class="back-button" (click)="goBack()">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+    <div class="group-info" *ngIf="groupChat">
+      <div class="group-name">{{ groupChat.name }}</div>
+      <div class="group-meta">{{ groupChat.product_name }} • {{ groupChat.members.length }} 成员</div>
+    </div>
+    <div class="header-actions">
+      <button mat-icon-button [matMenuTriggerFor]="menu">
+        <mat-icon>more_vert</mat-icon>
+      </button>
+      <mat-menu #menu="matMenu">
+        <button mat-menu-item (click)="showGroupDetails()">
+          <mat-icon>info</mat-icon>
+          <span>群聊详情</span>
+        </button>
+        <button mat-menu-item (click)="showMembers()">
+          <mat-icon>group</mat-icon>
+          <span>成员列表</span>
+        </button>
+        <button mat-menu-item (click)="showCoupons()">
+          <mat-icon>local_offer</mat-icon>
+          <span>优惠券</span>
+        </button>
+        <button mat-menu-item (click)="toggleAutoScroll()">
+          <mat-icon>{{ autoScroll ? 'notifications_active' : 'notifications_off' }}</mat-icon>
+          <span>{{ autoScroll ? '关闭自动滚动' : '开启自动滚动' }}</span>
+        </button>
+        <button mat-menu-item (click)="leaveGroup()" color="warn">
+          <mat-icon>exit_to_app</mat-icon>
+          <span>退出群聊</span>
+        </button>
+      </mat-menu>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="loading-container">
+    <mat-spinner diameter="40"></mat-spinner>
+    <p>正在加载群聊...</p>
+  </div>
+
+  <div *ngIf="error && !loading" class="error-container">
+    <mat-icon color="error">error_outline</mat-icon>
+    <p>{{ error }}</p>
+    <button mat-button color="primary" (click)="loadGroupChatDetail()">重试</button>
+  </div>
+
+  <div *ngIf="!loading && !error && groupChat" class="chat-container">
+    <div 
+      #messagesContainer 
+      class="messages-container" 
+      (scroll)="onContainerScroll()"
+      (scroll)="$event.preventDefault()"
+      style="overflow-y: auto;"
+    >
+      <!-- Load More Button -->
+      <div *ngIf="hasMoreMessages && !loadingMessages" class="load-more-container">
+        <button 
+          mat-button 
+          color="primary" 
+          (click)="loadMoreMessages()"
+          class="load-more-button"
+        >
+          加载更多消息
+        </button>
+      </div>
+
+      <!-- Loading More Messages -->
+      <div *ngIf="loadingMessages" class="loading-more-container">
+        <mat-progress-spinner diameter="20" mode="indeterminate"></mat-progress-spinner>
+        <span>加载更多消息...</span>
+      </div>
+
+      <!-- Date Dividers -->
+      <div 
+        *ngFor="let message of messages; let i = index" 
+        class="message-wrapper"
+      >
+        <!-- Date divider -->
+        <div *ngIf="showDateDivider(message, i)" class="date-divider">
+          {{ getDateDividerText(message.created_at) }}
+        </div>
+
+        <!-- Message -->
+        <div 
+          [class]="getMessageClass(message)" 
+          class="message-bubble"
+        >
+          <!-- Avatar -->
+          <div class="message-avatar" *ngIf="!isCurrentUserMessage(message)">
+            <div class="avatar">
+              <span>{{ getSenderAvatar(message.sender_name) }}</span>
+            </div>
+          </div>
+
+          <!-- Message Content -->
+          <div class="message-content">
+            <!-- Sender Name -->
+            <div *ngIf="!isCurrentUserMessage(message)" class="message-sender">
+              {{ message.sender_name }}
+            </div>
+
+            <!-- Message Text -->
+            <div class="message-text">
+              {{ message.content }}
+            </div>
+
+            <!-- Message Metadata -->
+            <div class="message-meta">
+              <span class="message-time">{{ formatDate(message.created_at) }}</span>
+              <span *ngIf="isCurrentUserMessage(message)" class="message-status">
+                <mat-icon *ngIf="message.status === 'sent'" fontIcon="check"></mat-icon>
+                <mat-icon *ngIf="message.status === 'delivered'" fontIcon="check_all"></mat-icon>
+                <mat-icon *ngIf="message.status === 'read'" fontIcon="check_all" color="primary"></mat-icon>
+              </span>
+            </div>
+          </div>
+
+          <!-- Current User Avatar -->
+          <div class="message-avatar" *ngIf="isCurrentUserMessage(message)">
+            <div class="avatar current-user">
+              <span>{{ getSenderAvatar(message.sender_name) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- End of Messages -->
+      <div *ngIf="!hasMoreMessages && messages.length > 0" class="end-of-messages">
+        已加载全部消息
+      </div>
+
+      <!-- Empty State -->
+      <div *ngIf="messages.length === 0 && !loadingMessages" class="empty-messages">
+        <mat-icon>chat_bubble_outline</mat-icon>
+        <p>暂无消息，开始聊天吧！</p>
+      </div>
+    </div>
+
+    <!-- Message Input -->
+    <div class="message-input-container">
+      <form [formGroup]="messageForm" (ngSubmit)="sendMessage()" class="message-form">
+        <mat-form-field appearance="outline" class="message-input-field">
+          <mat-label>输入消息...</mat-label>
+          <textarea
+            #messageInput
+            matInput
+            formControlName="message"
+            rows="1"
+            placeholder="输入消息..."
+            maxlength="1000"
+            (keydown)="onMessageInputKeydown($event)"
+            autocomplete="off"
+          ></textarea>
+          <mat-hint align="end">{{ messageForm.get('message')?.value?.length || 0 }}/1000</mat-hint>
+        </mat-form-field>
+        <button
+          mat-icon-button
+          type="submit"
+          color="primary"
+          [disabled]="!messageForm.valid || sending"
+          class="send-button"
+        >
+          <mat-icon>{{ sending ? 'send' : 'send' }}</mat-icon>
+        </button>
+      </form>
+    </div>
+  </div>
+</div>

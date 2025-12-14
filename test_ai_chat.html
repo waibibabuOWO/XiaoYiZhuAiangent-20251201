@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI聊天测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+        .chat-area {
+            height: 400px;
+            overflow-y: scroll;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            padding: 10px;
+        }
+        .message {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            max-width: 80%;
+        }
+        .user-message {
+            background-color: #007bff;
+            color: white;
+            align-self: flex-end;
+            margin-left: auto;
+        }
+        .ai-message {
+            background-color: #f0f0f0;
+            color: black;
+            align-self: flex-start;
+        }
+        .input-area {
+            display: flex;
+            gap: 10px;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .status {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>AI聊天测试</h1>
+        <div class="chat-area" id="chatArea">
+            <div class="message ai-message">您好！我是智能客服，有什么可以帮助您的吗？</div>
+        </div>
+        <div class="input-area">
+            <input type="text" id="messageInput" placeholder="请输入您的问题..." onkeypress="handleKeyPress(event)">
+            <button onclick="sendMessage()">发送</button>
+        </div>
+        <div class="status" id="status"></div>
+    </div>
+
+    <script>
+        // 测试用的JWT令牌（有效时间较短，请确保服务器已经启动）
+        const JWT_TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2OTJkYWM2NzRhYTMyYjY4MTk5ODJkMDQiLCJuYW1lIjoi566A5L2V55So5oi3Iiwicm9sZSI6InVzZXIiLCJleHAiOjE3NDYxNzA4OTF9.YOUR_JWT_SIGNATURE';
+        const API_URL = 'http://localhost:5000/api/ai/chat';
+
+        let conversationId = null;
+
+        function sendMessage() {
+            const messageInput = document.getElementById('messageInput');
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            // 显示用户消息
+            const chatArea = document.getElementById('chatArea');
+            const userMessage = document.createElement('div');
+            userMessage.className = 'message user-message';
+            userMessage.textContent = message;
+            chatArea.appendChild(userMessage);
+
+            // 清空输入框
+            messageInput.value = '';
+            scrollToBottom(chatArea);
+
+            // 显示AI正在输入
+            const aiTyping = document.createElement('div');
+            aiTyping.className = 'message ai-message';
+            aiTyping.textContent = 'AI正在输入...';
+            aiTyping.id = 'typingIndicator';
+            chatArea.appendChild(aiTyping);
+            scrollToBottom(chatArea);
+
+            // 发送请求到API
+            fetch(API_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${JWT_TOKEN}`
+                },
+                body: JSON.stringify({
+                    message: message,
+                    conversationId: conversationId
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                // 移除正在输入的提示
+                document.getElementById('typingIndicator')?.remove();
+
+                // 显示AI回复
+                const aiMessage = document.createElement('div');
+                aiMessage.className = 'message ai-message';
+                
+                // 提取AI回答内容
+                let content = '抱歉，我暂时无法回答您的问题。请稍后再试。';
+                if (data.success) {
+                    if (data.data.content) {
+                        content = data.data.content;
+                    } else if (data.data.messages && data.data.messages.length > 0) {
+                        // 尝试从messages数组中提取回答
+                        const answerMessage = data.data.messages.find(msg => msg.role === 'assistant' && msg.content);
+                        if (answerMessage) {
+                            content = answerMessage.content;
+                        }
+                    }
+                    
+                    // 更新conversationId用于后续对话
+                    if (data.data.conversation_id) {
+                        conversationId = data.data.conversation_id;
+                    }
+                }
+                
+                aiMessage.textContent = content;
+                chatArea.appendChild(aiMessage);
+                scrollToBottom(chatArea);
+
+                // 更新状态
+                document.getElementById('status').textContent = `对话ID: ${conversationId || '新对话'}`;
+            })
+            .catch(error => {
+                console.error('请求失败:', error);
+                document.getElementById('typingIndicator')?.remove();
+                
+                const errorMessage = document.createElement('div');
+                errorMessage.className = 'message ai-message';
+                errorMessage.textContent = '抱歉，请求失败。请检查服务器是否正常运行。';
+                chatArea.appendChild(errorMessage);
+                scrollToBottom(chatArea);
+            });
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function scrollToBottom(element) {
+            element.scrollTop = element.scrollHeight;
+        }
+
+        // 页面加载时自动生成JWT令牌
+        window.onload = function() {
+            // 这里可以添加生成JWT令牌的逻辑
+            // 为了简化测试，我们使用硬编码的令牌
+            document.getElementById('status').textContent = '准备就绪，可以开始对话';
+        };
+    </script>
+</body>
+</html>

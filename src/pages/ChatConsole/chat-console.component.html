@@ -3,8 +3,8 @@
     <div class="header-actions">
     <div class="search-box">
       <mat-form-field appearance="outline" class="search-field">
-        <input matInput placeholder="搜索用户或消息" [(ngModel)]="searchQuery">
-        <mat-icon matSuffix>search</mat-icon>
+        <input matInput placeholder="搜索用户或消息" [(ngModel)]="searchQuery" (keyup)="searchConversations()">
+        <mat-icon matSuffix (click)="searchConversations()">search</mat-icon>
       </mat-form-field>
     </div>
     <button mat-raised-button color="primary" (click)="openAddConversationDialog()">
@@ -24,25 +24,38 @@
         *ngFor="let conversation of conversations"
         class="conversation-item"
         [class.selected]="conversation.id === selectedConversation?.id"
-        (click)="selectConversation(conversation)"
       >
-        <div class="avatar">{{ conversation.user_name ? conversation.user_name.charAt(0) : 'C' }}</div>
-        <div class="conversation-details">
-          <div class="conversation-header">
-            <span class="customer-name">{{ conversation.user_name || '客户' }}</span>
-            <span class="last-time">{{ conversation.last_message_at || '' }}</span>
+        <div class="conversation-item-content" (click)="selectConversation(conversation)">
+          <div class="avatar">{{ conversation.user_name ? conversation.user_name.charAt(0) : 'C' }}</div>
+          <div class="conversation-details">
+            <div class="conversation-header">
+              <span class="customer-name">{{ conversation.user_name || '客户' }}</span>
+              <span class="last-time">{{ conversation.last_message_at || '' }}</span>
+            </div>
+            <div class="conversation-content">
+              <span class="last-message">{{ conversation.last_message }}</span>
+              <span *ngIf="conversation.unread_count > 0" class="unread-badge">
+                  <mat-badge [matBadge]="conversation.unread_count" matBadgeOverlap="false">
+                  <mat-icon>notifications</mat-icon>
+                </mat-badge>
+              </span>
+            </div>
+            <div *ngIf="conversation.metadata && conversation.metadata['tags'] && conversation.metadata['tags'].length > 0" class="conversation-tags">
+              <span *ngFor="let tag of conversation.metadata['tags']" class="tag">{{ tag }}</span>
+            </div>
           </div>
-          <div class="conversation-content">
-            <span class="last-message">{{ conversation.last_message }}</span>
-            <span *ngIf="conversation.unread_count > 0" class="unread-badge">
-                <mat-badge [matBadge]="conversation.unread_count" matBadgeOverlap="false">
-                <mat-icon>notifications</mat-icon>
-              </mat-badge>
-            </span>
-          </div>
-          <div *ngIf="conversation.metadata && conversation.metadata['tags'] && conversation.metadata['tags'].length > 0" class="conversation-tags">
-            <span *ngFor="let tag of conversation.metadata['tags']" class="tag">{{ tag }}</span>
-          </div>
+        </div>
+        <div class="conversation-actions">
+          <button mat-icon-button (click)="$event.stopPropagation(); archiveConversation(conversation.id)">
+            <mat-icon>archive</mat-icon>
+          </button>
+          <!-- 删除对话按钮 -->
+          <button mat-icon-button 
+                  (click)="$event.stopPropagation(); deleteConversation(conversation.id)" 
+                  class="delete-btn" 
+                  title="删除对话">
+            <mat-icon>delete</mat-icon>
+          </button>
         </div>
       </div>
     </div>
@@ -107,6 +120,28 @@
             <mat-label>客户ID (通过ID快速添加用户)</mat-label>
             <input matInput [(ngModel)]="newConversationForm.userId" name="userId" (blur)="getCustomerInfoByUserId()" (keyup.enter)="getCustomerInfoByUserId()">
             <mat-icon matSuffix color="primary" (click)="getCustomerInfoByUserId()" style="cursor: pointer;" title="通过ID获取用户信息">search</mat-icon>
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" style="width: 100%; margin-bottom: 20px; position: relative;">
+            <mat-label>搜索用户</mat-label>
+            <input matInput [(ngModel)]="searchUserKeyword" name="searchUserKeyword" (keyup)="searchUsers()" (blur)="hideSearchResults()" (focus)="searchUserKeyword.trim() && searchUsers()">
+            <mat-icon matSuffix color="primary" (click)="searchUsers()" style="cursor: pointer;" title="搜索用户">search</mat-icon>
+            <mat-icon *ngIf="searchLoading" matSuffix>hourglass_empty</mat-icon>
+            
+            <!-- 搜索结果下拉框 -->
+            <div *ngIf="showSearchResults" class="search-results-dropdown" style="position: absolute; top: 100%; left: 0; right: 0; z-index: 1000; background: white; border: 1px solid #e0e0e0; border-radius: 4px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); max-height: 200px; overflow-y: auto;">
+              <div *ngFor="let user of searchResults" class="search-result-item" style="padding: 12px; cursor: pointer; border-bottom: 1px solid #f5f5f5; transition: background-color 0.2s;" (click)="selectUser(user)" [ngStyle]="{'background-color': hoveredUserId === user.id ? '#f5f5f5' : 'white'}" (mouseenter)="hoveredUserId = user.id" (mouseleave)="hoveredUserId = null">
+                <div class="search-result-name" style="font-weight: 500;">{{ user.name || user.nickname || user.username }}</div>
+                <div class="search-result-details" style="font-size: 0.8rem; color: #757575;">
+                  <span>{{ user.email }}</span>
+                  <span *ngIf="user.phone"> | {{ user.phone }}</span>
+                  <span *ngIf="user.id"> | ID: {{ user.id }}</span>
+                </div>
+              </div>
+              <div *ngIf="!searchResults.length && !searchLoading" class="search-no-results" style="padding: 12px; text-align: center; color: #757575;">
+                未找到匹配的用户
+              </div>
+            </div>
           </mat-form-field>
           
           <h3>历史对话记录</h3>

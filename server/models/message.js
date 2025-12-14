@@ -51,6 +51,11 @@ const messageSchema = new mongoose.Schema({
     default: 'sent' 
   },
   read_at: { type: Date },
+  read_by: [{ // 已读用户列表
+    user_id: { type: String, required: true },
+    user_name: { type: String, required: true },
+    read_at: { type: Date, default: Date.now }
+  }],
   attachments: [attachmentSchema],
   quoted_message_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Message' },
   quoted_message: { type: mongoose.Schema.Types.Mixed },
@@ -71,6 +76,16 @@ const messageSchema = new mongoose.Schema({
     default: 'normal' 
   },
   metadata: { type: mongoose.Schema.Types.Mixed, default: {} },
+  // 新增字段 - AI相关元数据
+  ai_metadata: { 
+    type: mongoose.Schema.Types.Mixed, 
+    default: { 
+      prompt_tokens: 0,
+      completion_tokens: 0,
+      model: '',
+      response_time: 0 // 响应时间（毫秒）
+    } 
+  },
   created_at: { type: Date, default: Date.now },
   updated_at: { type: Date, default: Date.now }
 });

@@ -1,0 +1,23 @@
+.dashboard-container {
+  padding: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.logs-card {
+  margin-top: 20px;
+}
+
+.loading, .no-logs {
+  text-align: center;
+  padding: 20px;
+  color: #666;
+}
+
+mat-list-item {
+  border-bottom: 1px solid #eee;
+}
+
+mat-list-item:last-child {
+  border-bottom: none;
+}

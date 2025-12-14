@@ -1,0 +1,28 @@
+<div class="dashboard-container">
+  <h2>控制台概览</h2>
+  
+  <!-- 最新日志部分 -->
+  <mat-card class="logs-card">
+    <mat-card-header>
+      <mat-card-title>最新日志</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <div *ngIf="loading" class="loading">加载中...</div>
+      <div *ngIf="!loading && latestLogs.length === 0" class="no-logs">暂无日志记录</div>
+      <mat-list *ngIf="!loading && latestLogs.length > 0">
+        <mat-list-item *ngFor="let log of latestLogs; let i = index">
+          <div matListItemTitle>日志 {{ i + 1 }}</div>
+          <div matListItemLine>
+            <strong>时间:</strong> {{ log.created_at | date: 'yyyy-MM-dd HH:mm:ss' }}
+          </div>
+          <div matListItemLine *ngIf="log.content">
+            <strong>内容:</strong> {{ log.content }}
+          </div>
+          <div matListItemLine *ngIf="log.action">
+            <strong>操作:</strong> {{ log.action }}
+          </div>
+        </mat-list-item>
+      </mat-list>
+    </mat-card-content>
+  </mat-card>
+</div>

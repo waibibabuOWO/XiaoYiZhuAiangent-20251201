@@ -1,0 +1,72 @@
+<div class="merchant-group-chats-container">
+  <div class="header">
+    <h2>群聊管理</h2>
+    <div class="search-container">
+      <mat-form-field appearance="outline">
+        <mat-label>搜索群聊</mat-label>
+        <input matInput [(ngModel)]="searchTerm" placeholder="输入群聊名称或描述" (keyup.enter)="searchGroupChats()">
+        <button mat-icon-button matSuffix (click)="searchGroupChats()">
+          <mat-icon>search</mat-icon>
+        </button>
+      </mat-form-field>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="loading-container">
+    <mat-spinner diameter="40"></mat-spinner>
+    <p>加载中...</p>
+  </div>
+
+  <div *ngIf="error" class="error-container">
+    <mat-error>{{ error }}</mat-error>
+    <button mat-button color="primary" (click)="loadGroupChats()">重试</button>
+  </div>
+
+  <div *ngIf="!loading && !error" class="group-chats-list">
+    <div *ngFor="let groupChat of filteredGroupChats" class="group-chat-card" (click)="viewGroupChatDetails(groupChat._id)">
+      <div class="group-chat-header">
+        <h3>{{ groupChat.name }}</h3>
+        <span class="member-count">{{ groupChat.members.length }} 成员</span>
+      </div>
+      <div class="group-chat-description">
+        {{ groupChat.description || '无描述' }}
+      </div>
+      <div class="group-chat-statistics">
+        <div class="stat-item">
+          <mat-icon>message</mat-icon>
+          <span>{{ groupChat.statistics?.total_messages || 0 }} 条消息</span>
+        </div>
+        <div class="stat-item">
+          <mat-icon>ai</mat-icon>
+          <span>{{ groupChat.statistics?.ai_message_count || 0 }} 条AI消息</span>
+        </div>
+        <div class="stat-item">
+          <mat-icon>access_time</mat-icon>
+          <span>{{ groupChat.statistics?.last_message_at | date: 'yyyy-MM-dd HH:mm' }}</span>
+        </div>
+      </div>
+      <div class="group-chat-settings-indicator">
+        <div class="setting-item">
+          <mat-icon color="primary">chat</mat-icon>
+          <span>商家可发言</span>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="filteredGroupChats.length === 0" class="empty-state">
+      <mat-icon>groups</mat-icon>
+      <p>暂无群聊数据</p>
+    </div>
+  </div>
+
+  <div *ngIf="!loading && !error && total > limit" class="pagination-container">
+    <mat-paginator
+      [length]="total"
+      [pageSize]="limit"
+      [pageSizeOptions]="[10, 20, 50]"
+      [pageIndex]="page - 1"
+      (page)="onPageChange($event.pageIndex + 1)"
+      showFirstLastButtons
+    ></mat-paginator>
+  </div>
+</div>
