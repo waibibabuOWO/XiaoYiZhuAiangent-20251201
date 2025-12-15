@@ -44,3 +44,36 @@ Thumbs.db
 
 # MongoDB temporary data directory
 .temp_mongo_data/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Database data files
+server/data/
+
+# Log files
+*.log
+server.log
+
+# Temporary test files and scripts
+test_*.js
+*.json
+add_test_users.js
+generate_test_data.js
+import_test_data.js
+check_browser_logs.js
+diagnose_*.js
+final_verification.js
+
+# Backup files
+backup/
+
+# Terminal/command history
+.history/
+
+# Miscellaneous temporary files
+*.tmp
+*.temp
+

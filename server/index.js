@@ -13,6 +13,10 @@ const fs = require('fs');
 const WebSocket = require('ws');
 const http = require('http');
 
+// 导入数据库连接模块
+// 注意：使用require导入ES模块，需要使用default属性
+const database = require('./db/connection').default;
+
 // 创建uploads目录（如果不存在）
 const uploadsDir = path.join(__dirname, 'uploads');
 if (!fs.existsSync(uploadsDir)) {
@@ -68,38 +72,7 @@ const Log = require('./models/log');
 const GroupChat = require('./models/group_chat');
 const GroupMessage = require('./models/group_message');
 
-// 连接数据库
-const connectDB = async () => {
-  try {
-    console.log('Attempting to connect to MongoDB...');
-    const mongoUri = process.env.MONGO_URI || 'mongodb://localhost:27017/xiaoshou';
-    console.log('MongoDB URI:', mongoUri);
-    
-    const conn = await mongoose.connect(mongoUri, {
-      serverSelectionTimeoutMS: 10000, // 10秒超时
-      socketTimeoutMS: 10000,
-      connectTimeoutMS: 10000
-    });
-    
-    console.log(`MongoDB Connected: ${conn.connection.host}`);
-    console.log(`MongoDB Database: ${conn.connection.db.name}`);
-    
-    // 调试：打印所有用户信息
-    try {
-      const users = await User.find({});
-      console.log('All users in database:', users);
-    } catch (error) {
-      console.error('Error fetching users:', error);
-    }
-  } catch (error) {
-    console.error(`Error connecting to MongoDB: ${error.message}`);
-    console.error('Full error:', error);
-    console.error('Error code:', error.code);
-    console.error('Error name:', error.name);
-    console.warn('Server will continue running without MongoDB connection');
-    // 不退出进程，让服务器继续运行
-  }
-};
+// 数据库连接已通过db/connection.js模块自动初始化
 
 // JWT密钥
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
@@ -186,6 +159,32 @@ app.get('/api/logs/latest', verifyToken, async (req, res) => {
 
 // API路由前缀
 const apiPrefix = '/api'; // 与前端保持一致，使用/api前缀
+
+// 健康检查端点
+app.get(`${apiPrefix}/health`, async (req, res) => {
+  try {
+    const dbStatus = database.getStatus();
+    const isConnected = dbStatus.readyState === 1;
+    
+    res.status(isConnected ? 200 : 500).json({
+      status: isConnected ? 'ok' : 'error',
+      timestamp: new Date().toISOString(),
+      database: {
+        connected: isConnected,
+        host: dbStatus.host,
+        port: dbStatus.port,
+        name: dbStatus.name,
+        models: dbStatus.models
+      }
+    });
+  } catch (error) {
+    res.status(500).json({
+      status: 'error',
+      timestamp: new Date().toISOString(),
+      error: error.message
+    });
+  }
+});
 
 // 测试端点：获取所有用户（仅用于开发调试）
 app.get(`${apiPrefix}/test/users`, async (req, res) => {
@@ -3592,14 +3591,6 @@ ${context.promotions.map(promotion => `- ${promotion.name}: ${promotion.descript
 // 启动服务器
 const startServer = async () => {
   try {
-    // 尝试连接数据库，但即使失败也继续启动服务器
-    try {
-      await connectDB();
-    } catch (dbError) {
-      console.error(`警告: MongoDB连接失败: ${dbError.message}`);
-      console.log('服务器将在没有数据库连接的情况下启动');
-    }
-    
     // 初始化示例用户（仅在需要时取消注释）
     // await initSampleUsers();
     
