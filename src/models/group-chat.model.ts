@@ -36,19 +36,14 @@ export interface GroupChatMember {
 }
 
 export interface GroupChatCoupon {
-  _id?: string;
+  coupon_id: string;
   name: string;
-  description: string;
-  discount_value: number;
-  discount_type: 'percentage' | 'fixed';
-  minimum_amount?: number;
-  applicable_products?: string[];
-  start_date: Date;
-  expire_date: Date;
-  code: string;
+  description?: string;
+  discount: number;
+  start_time: Date;
+  end_time: Date;
+  terms?: string;
   status: 'active' | 'expired' | 'disabled';
-  usage_limit?: number;
-  used_count?: number;
 }
 
 export interface GroupChatPromotion {

@@ -34,15 +34,15 @@
       <div class="group-chat-statistics">
         <div class="stat-item">
           <mat-icon>message</mat-icon>
-          <span>{{ groupChat.statistics?.total_messages || 0 }} 条消息</span>
+          <span>{{ groupChat.statistics.total_messages || 0 }} 条消息</span>
         </div>
         <div class="stat-item">
           <mat-icon>ai</mat-icon>
-          <span>{{ groupChat.statistics?.ai_message_count || 0 }} 条AI消息</span>
+          <span>{{ groupChat.statistics.ai_message_count || 0 }} 条AI消息</span>
         </div>
         <div class="stat-item">
           <mat-icon>access_time</mat-icon>
-          <span>{{ groupChat.statistics?.last_message_at | date: 'yyyy-MM-dd HH:mm' }}</span>
+          <span>{{ groupChat.statistics.last_message_at | date: 'yyyy-MM-dd HH:mm' }}</span>
         </div>
       </div>
       <div class="group-chat-settings-indicator">

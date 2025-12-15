@@ -2,42 +2,67 @@
   <div class="welcome-card">
     <mat-card class="dashboard-card">
       <mat-card-header>
-        <mat-card-title>销售助手控制台概览</mat-card-title>
-        <mat-card-subtitle>{{ user?.name }}，今天有什么可以帮助您的？</mat-card-subtitle>
+        <mat-card-title>销售助手控制台</mat-card-title>
+        <mat-card-subtitle>{{ user?.name }}，欢迎回来！</mat-card-subtitle>
       </mat-card-header>
       <mat-card-content>
         <div class="stats-grid">
-          <div class="stat-item">
-            <div class="stat-value">{{ stats.todayConversations }}</div>
-            <div class="stat-label">今日对话数</div>
+          <div class="stat-card">
+            <div class="stat-icon conversation">
+              <mat-icon>chat</mat-icon>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value">{{ stats.todayConversations }}</div>
+              <div class="stat-label">今日对话</div>
+            </div>
           </div>
-          <div class="stat-item">
-            <div class="stat-value">{{ stats.pendingReplies }}</div>
-            <div class="stat-label">待回复消息</div>
+          <div class="stat-card">
+            <div class="stat-icon pending">
+              <mat-icon>notifications</mat-icon>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value">{{ stats.pendingReplies }}</div>
+              <div class="stat-label">待回复</div>
+            </div>
           </div>
-          <div class="stat-item">
-            <div class="stat-value">{{ stats.newCustomersThisMonth }}</div>
-            <div class="stat-label">本月新客户</div>
+          <div class="stat-card">
+            <div class="stat-icon customer">
+              <mat-icon>person_add</mat-icon>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value">{{ stats.newCustomersThisMonth }}</div>
+              <div class="stat-label">本月新客户</div>
+            </div>
           </div>
-          <div class="stat-item">
-            <div class="stat-value">{{ stats.avgResponseTime }}</div>
-            <div class="stat-label">平均响应时间</div>
+          <div class="stat-card">
+            <div class="stat-icon response">
+              <mat-icon>timer</mat-icon>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value">{{ stats.avgResponseTime }}</div>
+              <div class="stat-label">平均响应时间</div>
+            </div>
           </div>
         </div>
         
         <!-- 最新日志部分 -->
         <div class="logs-section">
-          <h3>最新日志</h3>
+          <h3>最近活动</h3>
           <div class="logs-list">
-            <div *ngFor="let log of logs" class="log-item">
-              <div class="log-time">{{ log.created_at | date:'yyyy-MM-dd HH:mm:ss' }}</div>
-              <div class="log-content">
-                <span class="log-user">{{ log.user_name }}</span>
-                <span class="log-action">{{ log.action }}</span>
-                <span class="log-details">{{ log.details?.description || '' }}</span>
+            <div *ngFor="let log of logs.slice(0, 5)" class="log-item">
+              <mat-icon class="log-icon">event_note</mat-icon>
+              <div class="log-info">
+                <div class="log-time">{{ log.created_at | date:'HH:mm' }}</div>
+                <div class="log-text">
+                  <span class="log-user">{{ log.user_name }}</span>
+                  <span class="log-action">{{ log.action }}</span>
+                </div>
               </div>
             </div>
-            <div *ngIf="logs.length === 0" class="no-logs">暂无日志记录</div>
+            <div *ngIf="logs.length === 0" class="no-logs">
+              <mat-icon>info_outline</mat-icon>
+              <span>暂无活动记录</span>
+            </div>
           </div>
         </div>
       </mat-card-content>

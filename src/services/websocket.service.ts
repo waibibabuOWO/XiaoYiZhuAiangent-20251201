@@ -25,7 +25,7 @@ export class WebSocketService implements OnDestroy {
   public onError = new Subject<Event>();
   
   constructor() {
-    this.url = environment.websocketUrl || 'ws://localhost:3000/ws';
+    this.url = environment.websocketUrl || 'ws://localhost:5000/ws';
   }
 
   /**

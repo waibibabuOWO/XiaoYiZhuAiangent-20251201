@@ -1,0 +1,1009 @@
+{
+  "users": [
+    {
+      "id": "user_1765718092801_tqtowyh3j",
+      "username": "admin",
+      "nickname": "系统管理员",
+      "email": "admin@example.com",
+      "phone": "13800138000",
+      "avatar": "/assets/avatars/admin.jpg",
+      "status": "active",
+      "role": "admin",
+      "department_id": "dept_001",
+      "department_name": "管理部",
+      "position": "系统管理员",
+      "skills": [
+        "系统管理",
+        "数据分析"
+      ],
+      "languages": [
+        "中文",
+        "英文"
+      ],
+      "working_hours": "9:00-18:00",
+      "created_at": "2023-12-31T16:00:00.000Z",
+      "updated_at": "2025-12-14T13:14:52.803Z",
+      "last_login_at": "2025-12-14T13:14:52.803Z",
+      "login_device": "Chrome",
+      "last_password_change": "2024-10-31T16:00:00.000Z",
+      "online_status": "online",
+      "settings": {
+        "notification_settings": {
+          "new_message_notification": true,
+          "sound_enabled": true,
+          "vibration_enabled": true,
+          "notification_preferences": {
+            "order_notification": true,
+            "chat_notification": true
+          }
+        },
+        "privacy_settings": {
+          "profile_visibility": "private",
+          "do_not_disturb": false,
+          "data_sharing_consent": true
+        }
+      }
+    },
+    {
+      "id": "user_1765718092803_dpp1ka7w6",
+      "username": "shopowner",
+      "nickname": "商家张三",
+      "email": "shopowner@example.com",
+      "phone": "13800138001",
+      "avatar": "/assets/avatars/shopowner.jpg",
+      "status": "active",
+      "role": "shop_owner",
+      "department_id": "dept_002",
+      "department_name": "销售部",
+      "position": "商家",
+      "skills": [
+        "产品管理",
+        "客户服务"
+      ],
+      "languages": [
+        "中文"
+      ],
+      "working_hours": "9:00-21:00",
+      "created_at": "2024-01-31T16:00:00.000Z",
+      "updated_at": "2025-12-14T13:14:52.803Z",
+      "last_login_at": "2025-12-14T13:14:52.803Z",
+      "login_device": "Firefox",
+      "last_password_change": "2024-11-04T16:00:00.000Z",
+      "online_status": "online",
+      "settings": {
+        "notification_settings": {
+          "new_message_notification": true,
+          "sound_enabled": true,
+          "vibration_enabled": false,
+          "notification_preferences": {
+            "order_notification": true,
+            "chat_notification": true
+          }
+        },
+        "privacy_settings": {
+          "profile_visibility": "public",
+          "do_not_disturb": false,
+          "data_sharing_consent": true
+        }
+      }
+    },
+    {
+      "id": "user_1765718092803_5jgm2phot",
+      "username": "user001",
+      "nickname": "普通用户",
+      "email": "user001@example.com",
+      "phone": "13800138002",
+      "avatar": "/assets/avatars/user.jpg",
+      "status": "active",
+      "role": "user",
+      "created_at": "2024-02-29T16:00:00.000Z",
+      "updated_at": "2025-12-14T13:14:52.803Z",
+      "last_login_at": "2025-12-14T13:14:52.803Z",
+      "login_device": "Safari",
+      "last_password_change": "2024-11-09T16:00:00.000Z",
+      "online_status": "offline",
+      "settings": {
+        "notification_settings": {
+          "new_message_notification": true,
+          "sound_enabled": false,
+          "vibration_enabled": false,
+          "notification_preferences": {
+            "order_notification": true,
+            "chat_notification": true
+          }
+        },
+        "privacy_settings": {
+          "profile_visibility": "friends",
+          "do_not_disturb": false,
+          "data_sharing_consent": false
+        }
+      }
+    }
+  ],
+  "products": [
+    {
+      "id": "prod_1765718092803_ay6azhkx9",
+      "shop_id": "shop_001",
+      "name": "智能手表 Pro",
+      "description": "全新一代智能手表，支持心率监测、血氧检测、睡眠分析等多种健康功能，长达7天续航。",
+      "price": 1299,
+      "original_price": 1599,
+      "stock": 100,
+      "images": [
+        "/assets/smartwatch.svg",
+        "/assets/smartwatch-2.jpg",
+        "/assets/smartwatch-3.jpg"
+      ],
+      "category": "智能穿戴",
+      "specs": [
+        {
+          "name": "颜色",
+          "value": "黑色",
+          "price_adjustment": 0,
+          "stock_adjustment": 0
+        },
+        {
+          "name": "颜色",
+          "value": "银色",
+          "price_adjustment": 0,
+          "stock_adjustment": 0
+        },
+        {
+          "name": "表带",
+          "value": "硅胶",
+          "price_adjustment": 0,
+          "stock_adjustment": 0
+        },
+        {
+          "name": "表带",
+          "value": "金属",
+          "price_adjustment": 100,
+          "stock_adjustment": 0
+        }
+      ],
+      "created_at": "2024-03-31T16:00:00.000Z",
+      "updated_at": "2025-12-14T13:14:52.803Z",
+      "is_favorite": false
+    },
+    {
+      "id": "prod_1765718092803_p7in44vyl",
+      "shop_id": "shop_001",
+      "name": "无线蓝牙耳机",
+      "description": "主动降噪，高清音质，舒适佩戴，单次续航8小时，充电盒续航32小时。",
+      "price": 499,
+      "original_price": 699,
+      "stock": 200,
+      "images": [
+        "/assets/earphone-1.jpg",
+        "/assets/earphone-2.jpg",
+        "/assets/earphone-3.jpg"
+      ],
+      "category": "音频设备",
+      "specs": [
+        {
+          "name": "颜色",
+          "value": "黑色",
+          "price_adjustment": 0,
+          "stock_adjustment": 0
+        },
+        {
+          "name": "颜色",
+          "value": "白色",
+          "price_adjustment": 0,
+          "stock_adjustment": 0
+        },
+        {
+          "name": "版本",
+          "value": "标准版",
+          "price_adjustment": 0,
+          "stock_adjustment": 0
+        },
+        {
+          "name": "版本",
+          "value": "Pro版",
+          "price_adjustment": 100,
+          "stock_adjustment": 0
+        }
+      ],
+      "created_at": "2024-04-30T16:00:00.000Z",
+      "updated_at": "2025-12-14T13:14:52.803Z",
+      "is_favorite": true
+    },
+    {
+      "id": "prod_1765718092803_a0qrnjzn7",
+      "shop_id": "shop_001",
+      "name": "智能手机",
+      "description": "6.7英寸全面屏，1亿像素摄像头，5000mAh大电池，支持5G网络。",
+      "price": 3999,
+      "original_price": 4999,
+      "stock": 50,
+      "images": [
+        "/assets/phone-1.jpg",
+        "/assets/phone-2.jpg",
+        "/assets/phone-3.jpg"
+      ],
+      "category": "手机通讯",
+      "specs": [
+        {
+          "name": "颜色",
+          "value": "黑色",
+          "price_adjustment": 0,
+          "stock_adjustment": 0
+        },
+        {
+          "name": "颜色",
+          "value": "蓝色",
+          "price_adjustment": 0,
+          "stock_adjustment": 0
+        },
+        {
+          "name": "存储",
+          "value": "128GB",
+          "price_adjustment": 0,
+          "stock_adjustment": 0
+        },
+        {
+          "name": "存储",
+          "value": "256GB",
+          "price_adjustment": 500,
+          "stock_adjustment": 0
+        },
+        {
+          "name": "存储",
+          "value": "512GB",
+          "price_adjustment": 1000,
+          "stock_adjustment": 0
+        }
+      ],
+      "created_at": "2024-05-31T16:00:00.000Z",
+      "updated_at": "2025-12-14T13:14:52.803Z",
+      "is_favorite": false
+    }
+  ],
+  "orders": [
+    {
+      "id": "order_1765718092803_o8f7zbu4b",
+      "shop_id": "shop_001",
+      "platform_order_id": "PLT17657180928030",
+      "customer_user_id": "user_1765718092803_5jgm2phot",
+      "customer_name": "普通用户",
+      "total_amount": 1299,
+      "status": "processing",
+      "items": [
+        {
+          "product_id": "prod_1765718092803_ay6azhkx9",
+          "product_name": "智能手表 Pro",
+          "product_image": "/assets/smartwatch.svg",
+          "quantity": 1,
+          "unit_price": 1299,
+          "specs": [
+            {
+              "name": "颜色",
+              "value": "黑色",
+              "price_adjustment": 0,
+              "stock_adjustment": 0
+            }
+          ]
+        }
+      ],
+      "shipping_address": {
+        "name": "张三",
+        "phone": "13800138002",
+        "province": "广东省",
+        "city": "深圳市",
+        "district": "南山区",
+        "detail_address": "科技园南区8栋",
+        "zip_code": "518000"
+      },
+      "created_at": "2025-04-02T17:45:24.344Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "order_1765718092803_8gzweqnrm",
+      "shop_id": "shop_001",
+      "platform_order_id": "PLT17657180928031",
+      "customer_user_id": "user_1765718092803_5jgm2phot",
+      "customer_name": "普通用户",
+      "total_amount": 2598,
+      "status": "shipped",
+      "items": [
+        {
+          "product_id": "prod_1765718092803_ay6azhkx9",
+          "product_name": "智能手表 Pro",
+          "product_image": "/assets/smartwatch.svg",
+          "quantity": 2,
+          "unit_price": 1299,
+          "specs": [
+            {
+              "name": "颜色",
+              "value": "黑色",
+              "price_adjustment": 0,
+              "stock_adjustment": 0
+            }
+          ]
+        }
+      ],
+      "shipping_address": {
+        "name": "张三",
+        "phone": "13800138002",
+        "province": "广东省",
+        "city": "深圳市",
+        "district": "南山区",
+        "detail_address": "科技园南区8栋",
+        "zip_code": "518000"
+      },
+      "created_at": "2024-12-03T08:44:53.750Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "order_1765718092803_t3daigwpx",
+      "shop_id": "shop_001",
+      "platform_order_id": "PLT17657180928032",
+      "customer_user_id": "user_1765718092803_5jgm2phot",
+      "customer_name": "普通用户",
+      "total_amount": 1299,
+      "status": "pending_payment",
+      "items": [
+        {
+          "product_id": "prod_1765718092803_ay6azhkx9",
+          "product_name": "智能手表 Pro",
+          "product_image": "/assets/smartwatch.svg",
+          "quantity": 1,
+          "unit_price": 1299,
+          "specs": [
+            {
+              "name": "颜色",
+              "value": "黑色",
+              "price_adjustment": 0,
+              "stock_adjustment": 0
+            }
+          ]
+        }
+      ],
+      "shipping_address": {
+        "name": "李四",
+        "phone": "13800138003",
+        "province": "北京市",
+        "city": "北京市",
+        "district": "朝阳区",
+        "detail_address": "建国路88号",
+        "zip_code": "100022"
+      },
+      "created_at": "2025-02-24T14:16:53.806Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "order_1765718092803_22kxkwosg",
+      "shop_id": "shop_001",
+      "platform_order_id": "PLT17657180928033",
+      "customer_user_id": "user_1765718092803_5jgm2phot",
+      "customer_name": "普通用户",
+      "total_amount": 1497,
+      "status": "cancelled",
+      "items": [
+        {
+          "product_id": "prod_1765718092803_p7in44vyl",
+          "product_name": "无线蓝牙耳机",
+          "product_image": "/assets/earphone-1.jpg",
+          "quantity": 3,
+          "unit_price": 499,
+          "specs": [
+            {
+              "name": "颜色",
+              "value": "黑色",
+              "price_adjustment": 0,
+              "stock_adjustment": 0
+            }
+          ]
+        }
+      ],
+      "shipping_address": {
+        "name": "张三",
+        "phone": "13800138002",
+        "province": "广东省",
+        "city": "深圳市",
+        "district": "南山区",
+        "detail_address": "科技园南区8栋",
+        "zip_code": "518000"
+      },
+      "created_at": "2024-04-03T02:44:49.276Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "order_1765718092803_miprcj6vk",
+      "shop_id": "shop_001",
+      "platform_order_id": "PLT17657180928034",
+      "customer_user_id": "user_1765718092803_5jgm2phot",
+      "customer_name": "普通用户",
+      "total_amount": 7998,
+      "status": "shipped",
+      "items": [
+        {
+          "product_id": "prod_1765718092803_a0qrnjzn7",
+          "product_name": "智能手机",
+          "product_image": "/assets/phone-1.jpg",
+          "quantity": 2,
+          "unit_price": 3999,
+          "specs": [
+            {
+              "name": "颜色",
+              "value": "黑色",
+              "price_adjustment": 0,
+              "stock_adjustment": 0
+            }
+          ]
+        }
+      ],
+      "shipping_address": {
+        "name": "李四",
+        "phone": "13800138003",
+        "province": "北京市",
+        "city": "北京市",
+        "district": "朝阳区",
+        "detail_address": "建国路88号",
+        "zip_code": "100022"
+      },
+      "created_at": "2024-09-07T20:54:03.355Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "order_1765718092803_sckhyfio3",
+      "shop_id": "shop_001",
+      "platform_order_id": "PLT17657180928035",
+      "customer_user_id": "user_1765718092803_5jgm2phot",
+      "customer_name": "普通用户",
+      "total_amount": 998,
+      "status": "pending_payment",
+      "items": [
+        {
+          "product_id": "prod_1765718092803_p7in44vyl",
+          "product_name": "无线蓝牙耳机",
+          "product_image": "/assets/earphone-1.jpg",
+          "quantity": 2,
+          "unit_price": 499,
+          "specs": [
+            {
+              "name": "颜色",
+              "value": "黑色",
+              "price_adjustment": 0,
+              "stock_adjustment": 0
+            }
+          ]
+        }
+      ],
+      "shipping_address": {
+        "name": "张三",
+        "phone": "13800138002",
+        "province": "广东省",
+        "city": "深圳市",
+        "district": "南山区",
+        "detail_address": "科技园南区8栋",
+        "zip_code": "518000"
+      },
+      "created_at": "2025-04-12T04:32:59.563Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "order_1765718092803_1bb5ft30v",
+      "shop_id": "shop_001",
+      "platform_order_id": "PLT17657180928036",
+      "customer_user_id": "user_1765718092803_5jgm2phot",
+      "customer_name": "普通用户",
+      "total_amount": 1299,
+      "status": "shipped",
+      "items": [
+        {
+          "product_id": "prod_1765718092803_ay6azhkx9",
+          "product_name": "智能手表 Pro",
+          "product_image": "/assets/smartwatch.svg",
+          "quantity": 1,
+          "unit_price": 1299,
+          "specs": [
+            {
+              "name": "颜色",
+              "value": "黑色",
+              "price_adjustment": 0,
+              "stock_adjustment": 0
+            }
+          ]
+        }
+      ],
+      "shipping_address": {
+        "name": "张三",
+        "phone": "13800138002",
+        "province": "广东省",
+        "city": "深圳市",
+        "district": "南山区",
+        "detail_address": "科技园南区8栋",
+        "zip_code": "518000"
+      },
+      "created_at": "2024-07-24T05:42:21.499Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "order_1765718092803_1v2jbai5q",
+      "shop_id": "shop_001",
+      "platform_order_id": "PLT17657180928037",
+      "customer_user_id": "user_1765718092803_5jgm2phot",
+      "customer_name": "普通用户",
+      "total_amount": 499,
+      "status": "processing",
+      "items": [
+        {
+          "product_id": "prod_1765718092803_p7in44vyl",
+          "product_name": "无线蓝牙耳机",
+          "product_image": "/assets/earphone-1.jpg",
+          "quantity": 1,
+          "unit_price": 499,
+          "specs": [
+            {
+              "name": "颜色",
+              "value": "黑色",
+              "price_adjustment": 0,
+              "stock_adjustment": 0
+            }
+          ]
+        }
+      ],
+      "shipping_address": {
+        "name": "张三",
+        "phone": "13800138002",
+        "province": "广东省",
+        "city": "深圳市",
+        "district": "南山区",
+        "detail_address": "科技园南区8栋",
+        "zip_code": "518000"
+      },
+      "created_at": "2024-05-22T13:46:54.479Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "order_1765718092803_49lums1o2",
+      "shop_id": "shop_001",
+      "platform_order_id": "PLT17657180928038",
+      "customer_user_id": "user_1765718092803_5jgm2phot",
+      "customer_name": "普通用户",
+      "total_amount": 2598,
+      "status": "delivered",
+      "items": [
+        {
+          "product_id": "prod_1765718092803_ay6azhkx9",
+          "product_name": "智能手表 Pro",
+          "product_image": "/assets/smartwatch.svg",
+          "quantity": 2,
+          "unit_price": 1299,
+          "specs": [
+            {
+              "name": "颜色",
+              "value": "黑色",
+              "price_adjustment": 0,
+              "stock_adjustment": 0
+            }
+          ]
+        }
+      ],
+      "shipping_address": {
+        "name": "张三",
+        "phone": "13800138002",
+        "province": "广东省",
+        "city": "深圳市",
+        "district": "南山区",
+        "detail_address": "科技园南区8栋",
+        "zip_code": "518000"
+      },
+      "created_at": "2025-04-24T13:33:50.731Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "order_1765718092803_22ljcj4bl",
+      "shop_id": "shop_001",
+      "platform_order_id": "PLT17657180928039",
+      "customer_user_id": "user_1765718092803_5jgm2phot",
+      "customer_name": "普通用户",
+      "total_amount": 3897,
+      "status": "shipped",
+      "items": [
+        {
+          "product_id": "prod_1765718092803_ay6azhkx9",
+          "product_name": "智能手表 Pro",
+          "product_image": "/assets/smartwatch.svg",
+          "quantity": 3,
+          "unit_price": 1299,
+          "specs": [
+            {
+              "name": "颜色",
+              "value": "黑色",
+              "price_adjustment": 0,
+              "stock_adjustment": 0
+            }
+          ]
+        }
+      ],
+      "shipping_address": {
+        "name": "张三",
+        "phone": "13800138002",
+        "province": "广东省",
+        "city": "深圳市",
+        "district": "南山区",
+        "detail_address": "科技园南区8栋",
+        "zip_code": "518000"
+      },
+      "created_at": "2024-01-26T05:03:39.852Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    }
+  ],
+  "chatMessages": [
+    {
+      "id": "msg_1765718092803_jb3xztsvl",
+      "conversation_id": "conv_1765718092803_hix4xb4kf",
+      "sender_id": "user_1765718092803_dpp1ka7w6",
+      "sender_type": "merchant",
+      "receiver_id": "user_1765718092801_tqtowyh3j",
+      "content": "一般情况下，当天下午3点前下单，当天就能发货。",
+      "type": "product",
+      "status": "read",
+      "created_at": "2025-05-01T08:58:39.165Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "msg_1765718092803_4cumu4zbn",
+      "conversation_id": "conv_1765718092803_gy2emv8ni",
+      "sender_id": "user_1765718092801_tqtowyh3j",
+      "sender_type": "ai",
+      "receiver_id": "user_1765718092803_dpp1ka7w6",
+      "content": "感谢您的购买，祝您使用愉快！",
+      "type": "text",
+      "status": "read",
+      "created_at": "2024-09-06T01:52:04.488Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "msg_1765718092803_4y5r00v0n",
+      "conversation_id": "conv_1765718092803_ksbd88n1x",
+      "sender_id": "user_1765718092801_tqtowyh3j",
+      "sender_type": "merchant",
+      "receiver_id": "user_1765718092803_dpp1ka7w6",
+      "content": "好的，谢谢。",
+      "type": "text",
+      "status": "read",
+      "created_at": "2025-01-08T00:23:05.410Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "msg_1765718092803_rnyfuonp4",
+      "conversation_id": "conv_1765718092803_61ftgu5ph",
+      "sender_id": "user_1765718092803_5jgm2phot",
+      "sender_type": "customer",
+      "receiver_id": "user_1765718092801_tqtowyh3j",
+      "content": "感谢您的购买，祝您使用愉快！",
+      "type": "product",
+      "status": "read",
+      "created_at": "2024-05-29T12:05:20.767Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "msg_1765718092803_66uty3ace",
+      "conversation_id": "conv_1765718092803_wr0axc7v6",
+      "sender_id": "user_1765718092803_dpp1ka7w6",
+      "sender_type": "ai",
+      "receiver_id": "user_1765718092801_tqtowyh3j",
+      "content": "那这个产品支持退换货吗？",
+      "type": "text",
+      "status": "read",
+      "created_at": "2024-05-29T09:08:16.596Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "msg_1765718092803_d8hpgsogl",
+      "conversation_id": "conv_1765718092803_g3jiqfs2x",
+      "sender_id": "user_1765718092801_tqtowyh3j",
+      "sender_type": "merchant",
+      "receiver_id": "user_1765718092803_dpp1ka7w6",
+      "content": "支持7天无理由退换货，请放心购买。",
+      "type": "image",
+      "status": "read",
+      "created_at": "2025-04-28T16:23:00.861Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "msg_1765718092803_6m9dgg7c9",
+      "conversation_id": "conv_1765718092803_rpgkeggvp",
+      "sender_id": "user_1765718092801_tqtowyh3j",
+      "sender_type": "ai",
+      "receiver_id": "user_1765718092803_dpp1ka7w6",
+      "content": "是的，目前有现货。",
+      "type": "image",
+      "status": "read",
+      "created_at": "2024-09-10T16:56:42.022Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "msg_1765718092803_scnig4ako",
+      "conversation_id": "conv_1765718092803_89kzpzg21",
+      "sender_id": "user_1765718092803_dpp1ka7w6",
+      "sender_type": "customer",
+      "receiver_id": "user_1765718092801_tqtowyh3j",
+      "content": "感谢您的购买，祝您使用愉快！",
+      "type": "image",
+      "status": "read",
+      "created_at": "2024-07-09T05:09:30.573Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "msg_1765718092803_qsedmrbkl",
+      "conversation_id": "conv_1765718092803_4krm9gzeo",
+      "sender_id": "user_1765718092803_dpp1ka7w6",
+      "sender_type": "merchant",
+      "receiver_id": "user_1765718092801_tqtowyh3j",
+      "content": "好的，谢谢。",
+      "type": "text",
+      "status": "read",
+      "created_at": "2024-05-09T01:49:54.323Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "msg_1765718092803_p4cwu9fgb",
+      "conversation_id": "conv_1765718092803_znkogzm73",
+      "sender_id": "user_1765718092803_dpp1ka7w6",
+      "sender_type": "customer",
+      "receiver_id": "user_1765718092801_tqtowyh3j",
+      "content": "支持7天无理由退换货，请放心购买。",
+      "type": "image",
+      "status": "read",
+      "created_at": "2025-02-23T16:43:59.391Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "msg_1765718092803_o6g5uxiv6",
+      "conversation_id": "conv_1765718092803_3lrt9zqsm",
+      "sender_id": "user_1765718092803_dpp1ka7w6",
+      "sender_type": "merchant",
+      "receiver_id": "user_1765718092801_tqtowyh3j",
+      "content": "那这个产品支持退换货吗？",
+      "type": "product",
+      "status": "read",
+      "created_at": "2024-04-21T22:02:45.482Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "msg_1765718092803_dm7n1a5qg",
+      "conversation_id": "conv_1765718092803_dmauapdxz",
+      "sender_id": "user_1765718092801_tqtowyh3j",
+      "sender_type": "customer",
+      "receiver_id": "user_1765718092803_dpp1ka7w6",
+      "content": "好的，那我下单了。",
+      "type": "text",
+      "status": "read",
+      "created_at": "2025-11-02T15:27:19.184Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "msg_1765718092803_qh8lsg1sk",
+      "conversation_id": "conv_1765718092803_35gll0zd9",
+      "sender_id": "user_1765718092801_tqtowyh3j",
+      "sender_type": "ai",
+      "receiver_id": "user_1765718092803_dpp1ka7w6",
+      "content": "你好，请问这个产品有货吗？",
+      "type": "text",
+      "status": "read",
+      "created_at": "2024-10-23T17:29:29.883Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "msg_1765718092803_z0wkdd3bc",
+      "conversation_id": "conv_1765718092803_zrk1ggrsm",
+      "sender_id": "user_1765718092803_5jgm2phot",
+      "sender_type": "merchant",
+      "receiver_id": "user_1765718092801_tqtowyh3j",
+      "content": "那这个产品支持退换货吗？",
+      "type": "text",
+      "status": "read",
+      "created_at": "2024-09-24T05:48:39.932Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "msg_1765718092803_wettida12",
+      "conversation_id": "conv_1765718092803_qy44nir64",
+      "sender_id": "user_1765718092801_tqtowyh3j",
+      "sender_type": "customer",
+      "receiver_id": "user_1765718092803_dpp1ka7w6",
+      "content": "感谢您的购买，祝您使用愉快！",
+      "type": "product",
+      "status": "read",
+      "created_at": "2024-07-19T06:19:07.142Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "msg_1765718092803_zbitg1h7z",
+      "conversation_id": "conv_1765718092803_wq3qd1g35",
+      "sender_id": "user_1765718092803_dpp1ka7w6",
+      "sender_type": "merchant",
+      "receiver_id": "user_1765718092801_tqtowyh3j",
+      "content": "一般情况下，当天下午3点前下单，当天就能发货。",
+      "type": "text",
+      "status": "read",
+      "created_at": "2023-12-31T20:07:25.850Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "msg_1765718092803_j2t0qjmwx",
+      "conversation_id": "conv_1765718092803_s7rnf31md",
+      "sender_id": "user_1765718092803_dpp1ka7w6",
+      "sender_type": "ai",
+      "receiver_id": "user_1765718092801_tqtowyh3j",
+      "content": "感谢您的购买，祝您使用愉快！",
+      "type": "product",
+      "status": "read",
+      "created_at": "2024-07-30T09:57:43.678Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "msg_1765718092803_ddoc82crx",
+      "conversation_id": "conv_1765718092803_a4qn82ixh",
+      "sender_id": "user_1765718092801_tqtowyh3j",
+      "sender_type": "ai",
+      "receiver_id": "user_1765718092803_dpp1ka7w6",
+      "content": "支持7天无理由退换货，请放心购买。",
+      "type": "text",
+      "status": "read",
+      "created_at": "2025-06-24T13:41:29.703Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "msg_1765718092803_7vjjbbvw4",
+      "conversation_id": "conv_1765718092803_9dabyrobw",
+      "sender_id": "user_1765718092803_5jgm2phot",
+      "sender_type": "ai",
+      "receiver_id": "user_1765718092801_tqtowyh3j",
+      "content": "是的，目前有现货。",
+      "type": "text",
+      "status": "read",
+      "created_at": "2024-06-21T05:33:54.111Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "msg_1765718092803_qjccdm4wq",
+      "conversation_id": "conv_1765718092803_mn3os7sn3",
+      "sender_id": "user_1765718092803_5jgm2phot",
+      "sender_type": "merchant",
+      "receiver_id": "user_1765718092801_tqtowyh3j",
+      "content": "那这个产品支持退换货吗？",
+      "type": "product",
+      "status": "read",
+      "created_at": "2025-09-09T18:09:43.484Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    }
+  ],
+  "groupChats": [
+    {
+      "id": "group_1765718092803_wvwk9hoox",
+      "name": "产品交流群",
+      "description": "产品使用交流群",
+      "admin_id": "user_1765718092803_dpp1ka7w6",
+      "shop_id": "shop_001",
+      "members": [
+        {
+          "user_id": "user_1765718092801_tqtowyh3j",
+          "nickname": "系统管理员",
+          "avatar": "/assets/avatars/admin.jpg",
+          "role": "member",
+          "joined_at": "2025-12-11T09:22:51.798Z"
+        },
+        {
+          "user_id": "user_1765718092803_dpp1ka7w6",
+          "nickname": "商家张三",
+          "avatar": "/assets/avatars/shopowner.jpg",
+          "role": "admin",
+          "joined_at": "2024-11-12T10:31:43.418Z"
+        },
+        {
+          "user_id": "user_1765718092803_5jgm2phot",
+          "nickname": "普通用户",
+          "avatar": "/assets/avatars/user.jpg",
+          "role": "member",
+          "joined_at": "2024-11-23T18:48:13.722Z"
+        }
+      ],
+      "members_count": 10,
+      "statistics": {
+        "total_messages": 50,
+        "ai_message_count": 10,
+        "last_message_at": "2025-09-30T18:01:43.602Z"
+      },
+      "settings": {
+        "allow_merchant_message": true,
+        "allow_customer_message": true,
+        "auto_reply_enabled": true
+      },
+      "created_at": "2025-01-05T01:57:47.543Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "group_1765718092803_m449i89zl",
+      "name": "优惠活动群",
+      "description": "最新优惠活动发布群",
+      "admin_id": "user_1765718092803_dpp1ka7w6",
+      "shop_id": "shop_001",
+      "members": [
+        {
+          "user_id": "user_1765718092801_tqtowyh3j",
+          "nickname": "系统管理员",
+          "avatar": "/assets/avatars/admin.jpg",
+          "role": "member",
+          "joined_at": "2025-11-04T13:48:15.851Z"
+        },
+        {
+          "user_id": "user_1765718092803_dpp1ka7w6",
+          "nickname": "商家张三",
+          "avatar": "/assets/avatars/shopowner.jpg",
+          "role": "admin",
+          "joined_at": "2025-06-16T20:51:53.377Z"
+        },
+        {
+          "user_id": "user_1765718092803_5jgm2phot",
+          "nickname": "普通用户",
+          "avatar": "/assets/avatars/user.jpg",
+          "role": "member",
+          "joined_at": "2024-07-14T00:20:33.641Z"
+        }
+      ],
+      "members_count": 20,
+      "statistics": {
+        "total_messages": 100,
+        "ai_message_count": 20,
+        "last_message_at": "2024-03-14T11:35:45.091Z"
+      },
+      "settings": {
+        "allow_merchant_message": true,
+        "allow_customer_message": true,
+        "auto_reply_enabled": true
+      },
+      "created_at": "2025-12-09T19:24:20.169Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    },
+    {
+      "id": "group_1765718092803_t1y3iv4kz",
+      "name": "技术支持群",
+      "description": "产品技术支持群",
+      "admin_id": "user_1765718092803_dpp1ka7w6",
+      "shop_id": "shop_001",
+      "members": [
+        {
+          "user_id": "user_1765718092801_tqtowyh3j",
+          "nickname": "系统管理员",
+          "avatar": "/assets/avatars/admin.jpg",
+          "role": "member",
+          "joined_at": "2024-05-19T16:22:23.472Z"
+        },
+        {
+          "user_id": "user_1765718092803_dpp1ka7w6",
+          "nickname": "商家张三",
+          "avatar": "/assets/avatars/shopowner.jpg",
+          "role": "admin",
+          "joined_at": "2024-08-04T07:58:03.556Z"
+        },
+        {
+          "user_id": "user_1765718092803_5jgm2phot",
+          "nickname": "普通用户",
+          "avatar": "/assets/avatars/user.jpg",
+          "role": "member",
+          "joined_at": "2025-04-30T16:44:20.514Z"
+        }
+      ],
+      "members_count": 15,
+      "statistics": {
+        "total_messages": 80,
+        "ai_message_count": 16,
+        "last_message_at": "2025-09-19T07:24:44.876Z"
+      },
+      "settings": {
+        "allow_merchant_message": true,
+        "allow_customer_message": true,
+        "auto_reply_enabled": true
+      },
+      "created_at": "2025-02-20T07:16:50.045Z",
+      "updated_at": "2025-12-14T13:14:52.803Z"
+    }
+  ],
+  "generated_at": "2025-12-14T13:14:52.803Z"
+}

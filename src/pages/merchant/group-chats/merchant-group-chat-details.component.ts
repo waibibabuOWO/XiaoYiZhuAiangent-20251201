@@ -75,7 +75,15 @@ export class MerchantGroupChatDetailsComponent implements OnInit, OnDestroy {
   isSending: boolean = false;
   showSettings: boolean = false;
   showCouponsModal: boolean = false;
-  newCoupon: any = {};
+  newCoupon: any = {
+    coupon_id: '',
+    name: '',
+    description: '',
+    discount: 0,
+    start_time: new Date().toISOString().split('T')[0],
+    end_time: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+    status: 'active'
+  };
 
   private subscriptions: Subscription = new Subscription();
 
@@ -194,7 +202,7 @@ export class MerchantGroupChatDetailsComponent implements OnInit, OnDestroy {
   }
 
   addCoupon(): void {
-    if (!this.groupChatId || !this.newCoupon.code || !this.newCoupon.value) {
+    if (!this.groupChatId || !this.newCoupon.coupon_id || !this.newCoupon.name || !this.newCoupon.discount) {
       this.error = '请填写完整的优惠券信息';
       return;
     }
@@ -206,7 +214,7 @@ export class MerchantGroupChatDetailsComponent implements OnInit, OnDestroy {
         () => {
           this.loadGroupChatDetails();
           this.showCouponsModal = false;
-          this.newCoupon = {};
+          this.resetNewCoupon();
           this.loading = false;
         },
         (error) => {
@@ -233,7 +241,19 @@ export class MerchantGroupChatDetailsComponent implements OnInit, OnDestroy {
 
   closeCouponsModal(): void {
     this.showCouponsModal = false;
-    this.newCoupon = {};
+    this.resetNewCoupon();
+  }
+
+  resetNewCoupon(): void {
+    this.newCoupon = {
+      coupon_id: '',
+      name: '',
+      description: '',
+      discount: 0,
+      start_time: new Date().toISOString().split('T')[0],
+      end_time: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      status: 'active'
+    };
   }
 
   backToGroupChats(): void {

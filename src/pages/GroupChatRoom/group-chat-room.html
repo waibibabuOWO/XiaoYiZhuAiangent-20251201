@@ -53,7 +53,6 @@
       class="messages-container" 
       (scroll)="onContainerScroll()"
       (scroll)="$event.preventDefault()"
-      style="overflow-y: auto;"
     >
       <!-- Load More Button -->
       <div *ngIf="hasMoreMessages && !loadingMessages" class="load-more-container">

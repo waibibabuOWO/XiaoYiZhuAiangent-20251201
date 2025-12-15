@@ -11,7 +11,7 @@ import { AuthService } from './auth.service';
   providedIn: 'root'
 })
 export class GroupChatService {
-  private apiUrl = `${environment.apiUrl}/api/v1`;
+  private apiUrl = `${environment.apiUrl}/api`;
   private groupChatsSubject = new ReplaySubject<GroupChat[]>(1);
   private newMessageSubject = new Subject<GroupChatMessage>();
   private groupChatUpdateSubject = new Subject<GroupChat>();
@@ -25,7 +25,7 @@ export class GroupChatService {
   }
 
   private initializeWebSocketListeners(): void {
-    this.webSocketService.onMessageType('group_message.new').subscribe((message: GroupChatMessage) => {
+    this.webSocketService.onMessageType('group_message.received').subscribe((message: GroupChatMessage) => {
       this.newMessageSubject.next(message);
       this.updateGroupChatUnreadCount(message.group_chat_id);
     });
@@ -103,7 +103,7 @@ export class GroupChatService {
   }
 
   createGroupChat(groupChatData: Partial<GroupChat>): Observable<GroupChat> {
-    return this.http.post<GroupChat>(`${this.apiUrl}/group-chats/merchant/create`, groupChatData, {
+    return this.http.post<GroupChat>(`${this.apiUrl}/group-chats`, groupChatData, {
       headers: this.getAuthHeaders()
     }).pipe(
       map((groupChat: GroupChat) => ({
@@ -282,7 +282,14 @@ export class GroupChatService {
   }
 
   addCouponToGroupChat(groupChatId: string, coupons: GroupChatCoupon[]): Observable<GroupChat> {
-    return this.http.post<GroupChat>(`${this.apiUrl}/group-chats/${groupChatId}/coupons`, { coupons }, {
+    // 转换日期格式
+    const formattedCoupons = coupons.map(coupon => ({
+      ...coupon,
+      start_time: typeof coupon.start_time === 'string' ? coupon.start_time : coupon.start_time.toISOString(),
+      end_time: typeof coupon.end_time === 'string' ? coupon.end_time : coupon.end_time.toISOString()
+    }));
+
+    return this.http.post<GroupChat>(`${this.apiUrl}/group-chats/${groupChatId}/coupons`, { coupons: formattedCoupons }, {
       headers: this.getAuthHeaders()
     }).pipe(
       map((response: any) => {
@@ -296,9 +303,14 @@ export class GroupChatService {
             last_message_at: groupChat.statistics?.last_message_at ? new Date(groupChat.statistics.last_message_at) : undefined
           },
           members: groupChat.members.map((member: any) => ({
-          ...member,
-          join_date: new Date(member.join_date)
-        }))
+            ...member,
+            join_date: new Date(member.join_date)
+          })),
+          coupons: groupChat.coupons.map((coupon: any) => ({
+            ...coupon,
+            start_time: new Date(coupon.start_time),
+            end_time: new Date(coupon.end_time)
+          }))
         };
       }),
       catchError(error => {

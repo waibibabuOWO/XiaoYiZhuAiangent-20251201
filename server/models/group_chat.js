@@ -59,6 +59,7 @@ const groupChatSchema = new mongoose.Schema({
   // 关联信息
   product_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
   product_name: { type: String, required: true },
+  shop_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Shop', required: true },
   merchant_id: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   merchant_name: { type: String, required: true },
   

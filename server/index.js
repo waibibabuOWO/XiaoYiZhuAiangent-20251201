@@ -1344,8 +1344,18 @@ app.put(`${apiPrefix}/conversations/:id/archive`, verifyToken, async (req, res) 
     }
     
     // 检查权限
-    if (req.user.role === 'customer') {
-      if (conversation.customer_user_id && conversation.customer_user_id.toString() !== req.user.id) {
+    const isCustomer = req.user.role === 'customer' || req.user.role === 'user';
+    if (isCustomer) {
+      // 确保conversation.customer_user_id和req.user.id在比较时类型一致
+      const customerUserId = conversation.customer_user_id ? conversation.customer_user_id.toString() : null;
+      const currentUserId = req.user.id.toString();
+      
+      if (customerUserId !== currentUserId) {
+        console.log('权限检查失败:', {
+          customerUserId,
+          currentUserId,
+          areEqual: customerUserId === currentUserId
+        });
         return res.status(403).json({ message: '无权操作该对话' });
       }
     } else {
@@ -1401,7 +1411,8 @@ app.put(`${apiPrefix}/conversations/:id/unarchive`, verifyToken, async (req, res
     }
     
     // 检查权限
-    if (req.user.role === 'customer') {
+    const isCustomer = req.user.role === 'customer' || req.user.role === 'user';
+    if (isCustomer) {
       if (conversation.customer_user_id && conversation.customer_user_id.toString() !== req.user.id) {
         return res.status(403).json({ message: '无权操作该对话' });
       }
@@ -2219,6 +2230,55 @@ app.get(`${apiPrefix}/conversations/:id`, verifyToken, async (req, res) => {
     res.json(formattedConversation);
   } catch (error) {
     console.error('获取对话详情失败:', error.message);
+    res.status(500).json({ message: '服务器错误', error: error.message });
+  }
+});
+
+// 删除对话
+app.delete(`${apiPrefix}/conversations/:id`, verifyToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    // 验证ID是否有效
+    if (!id || id === 'undefined' || id === 'null') {
+      return res.status(400).json({ message: '无效的对话ID' });
+    }
+    
+    // 验证MongoDB ID格式
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: '无效的对话ID格式' });
+    }
+    
+    let conversation;
+    
+    // 根据用户类型使用不同的查询条件
+    if (req.user.role === 'shop_owner' || req.user.role === 'shop_employee') {
+      // 商家用户：通过shop_id查找
+      conversation = await Conversation.findOne({ 
+        _id: id,
+        shop_id: req.user.shop_id
+      });
+    } else {
+      // 普通用户：通过customer_user_id查找
+      conversation = await Conversation.findOne({ 
+        _id: id,
+        customer_user_id: req.user.id 
+      });
+    }
+
+    if (!conversation) {
+      return res.status(404).json({ message: '对话不存在' });
+    }
+    
+    // 删除相关消息
+    await Message.deleteMany({ conversation_id: id });
+    
+    // 删除对话
+    await Conversation.findByIdAndDelete(id);
+    
+    res.status(200).json({ success: true, message: '对话已成功删除' });
+  } catch (error) {
+    console.error('删除对话失败:', error.message);
     res.status(500).json({ message: '服务器错误', error: error.message });
   }
 });
@@ -3470,10 +3530,10 @@ const handleAIGroupResponse = async (groupChatId, userMessage) => {
 - 产品：${context.product_name}
 
 当前优惠信息：
-${context.coupons.map(coupon => `- ${coupon.name}: ${coupon.description}，有效期至：${coupon.expire_date}`).join('\n')}
+${context.coupons.map(coupon => `- ${coupon.name}: ${coupon.description || ''}，优惠金额：${coupon.discount}元，有效期至：${new Date(coupon.end_time).toLocaleDateString()}`).join('\n') || '暂无优惠券'}
 
 当前促销活动：
-${context.promotions.map(promotion => `- ${promotion.name}: ${promotion.description}，有效期至：${promotion.expire_date}`).join('\n')}
+${context.promotions.map(promotion => `- ${promotion.name}: ${promotion.description || ''}，有效期至：${new Date(promotion.end_time).toLocaleDateString()}`).join('\n') || '暂无促销活动'}
 
 用户问题：${userMessage.content}
 `;

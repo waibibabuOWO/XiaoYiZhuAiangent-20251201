@@ -351,7 +351,7 @@ export class ConversationService implements OnInit {
    * @param conversationId 会话ID
    */
   archiveConversation(conversationId: string): Observable<Conversation> {
-    return this.http.post<Conversation>(
+    return this.http.put<Conversation>(
       `${this.baseUrl}/conversations/${conversationId}/archive`,
       {},
       { headers: this.getAuthHeaders() }
@@ -370,7 +370,7 @@ export class ConversationService implements OnInit {
    * @param conversationId 会话ID
    */
   unarchiveConversation(conversationId: string): Observable<Conversation> {
-    return this.http.post<Conversation>(
+    return this.http.put<Conversation>(
       `${this.baseUrl}/conversations/${conversationId}/unarchive`,
       {},
       { headers: this.getAuthHeaders() }

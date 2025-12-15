@@ -14,6 +14,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 import { ConversationService } from '../../services/conversation.service';
 import { MessageService } from '../../services/message.service';
 import { NotificationService } from '../../services/notification.service';
@@ -996,8 +997,8 @@ export class ChatConsoleComponent implements OnInit {
       
       // 尝试不同的删除API端点
       const deleteUrls = [
-        `http://localhost:3000/api/conversations/${conversationId}`,
-        `http://localhost:3000/api/conversations/${conversationId}/delete`
+        `${environment.apiUrl}/api/conversations/${conversationId}`,
+        `${environment.apiUrl}/api/conversations/${conversationId}/delete`
       ];
       
       let deleteAttempt = 0;

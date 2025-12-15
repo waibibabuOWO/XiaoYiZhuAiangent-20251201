@@ -1,15 +1,15 @@
 <div class="merchant-group-chat-details-container">
   <div class="header">
-    <button mat-icon-button (click)="backToGroupChats()">
+    <button type="button" mat-icon-button (click)="backToGroupChats()">
       <mat-icon>arrow_back</mat-icon>
     </button>
-    <h2>{{ groupChat?.name || '群聊详情' }}</h2>
+    <h2>{{ groupChat.name || '群聊详情' }}</h2>
     <div class="header-actions">
-      <button mat-raised-button color="primary" (click)="showSettings = true">
+      <button type="button" mat-raised-button color="primary" (click)="showSettings = true">
         <mat-icon>settings</mat-icon>
         群聊设置
       </button>
-      <button mat-raised-button color="accent" (click)="openCouponsModal()">
+      <button type="button" mat-raised-button color="accent" (click)="openCouponsModal()">
         <mat-icon>redeem</mat-icon>
         添加优惠券
       </button>
@@ -23,7 +23,7 @@
 
   <div *ngIf="error" class="error-container">
     <mat-error>{{ error }}</mat-error>
-    <button mat-button color="primary" (click)="loadGroupChatDetails()">重试</button>
+    <button type="button" mat-button color="primary" (click)="loadGroupChatDetails()">重试</button>
   </div>
 
   <div *ngIf="!loading && !error && groupChat" class="content">
@@ -43,14 +43,14 @@
           <div class="stat-item">
             <mat-icon>message</mat-icon>
             <div class="stat-content">
-              <div class="stat-value">{{ groupChat.statistics?.total_messages || 0 }}</div>
+              <div class="stat-value">{{ groupChat.statistics.total_messages || 0 }}</div>
               <div class="stat-label">消息数</div>
             </div>
           </div>
           <div class="stat-item">
             <mat-icon>ai</mat-icon>
             <div class="stat-content">
-              <div class="stat-value">{{ groupChat.statistics?.ai_message_count || 0 }}</div>
+              <div class="stat-value">{{ groupChat.statistics.ai_message_count || 0 }}</div>
               <div class="stat-label">AI消息数</div>
             </div>
           </div>
@@ -84,9 +84,11 @@
         <h3>优惠券</h3>
         <div class="coupons-list">
           <div *ngFor="let coupon of groupChat.coupons" class="coupon-item">
-            <div class="coupon-code">{{ coupon.code }}</div>
-            <div class="coupon-value">价值: {{ coupon.discount_value }}元</div>
-            <div class="coupon-expiry" *ngIf="coupon.expire_date">过期于: {{ coupon.expire_date | date: 'yyyy-MM-dd' }}</div>
+            <div class="coupon-name">{{ coupon.name }}</div>
+            <div class="coupon-description">{{ coupon.description }}</div>
+            <div class="coupon-discount">优惠: {{ coupon.discount }}元</div>
+            <div class="coupon-expiry">有效期: {{ coupon.start_time | date: 'yyyy-MM-dd' }} 至 {{ coupon.end_time | date: 'yyyy-MM-dd' }}</div>
+            <div class="coupon-status" [ngClass]="{ 'active': coupon.status === 'active', 'expired': coupon.status === 'expired', 'disabled': coupon.status === 'disabled' }">{{ coupon.status === 'active' ? '有效' : coupon.status === 'expired' ? '已过期' : '已禁用' }}</div>
           </div>
         </div>
       </div>
@@ -116,9 +118,9 @@
       <div *ngIf="groupChat.settings.allow_merchant_message" class="message-input-container">
         <mat-form-field appearance="outline" class="message-input">
           <mat-label>输入消息...</mat-label>
-          <textarea matInput [(ngModel)]="newMessage" rows="3" (keydown.enter)="sendMessage($event)"></textarea>
+          <textarea matInput [(ngModel)]="newMessage" rows="3" (keydown.enter)="sendMessage($event)" placeholder="输入消息..."></textarea>
         </mat-form-field>
-        <button mat-raised-button color="primary" (click)="sendMessage()" [disabled]="!newMessage.trim() || isSending">
+        <button type="button" mat-raised-button color="primary" (click)="sendMessage()" [disabled]="!newMessage.trim() || isSending">
           <mat-icon>{{ isSending ? 'hourglass_empty' : 'send' }}</mat-icon>
           {{ isSending ? '发送中...' : '发送' }}
         </button>
@@ -135,7 +137,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h3>群聊设置</h3>
-        <button mat-icon-button (click)="closeSettings()">
+        <button type="button" mat-icon-button (click)="closeSettings()">
           <mat-icon>close</mat-icon>
         </button>
       </div>
@@ -170,7 +172,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h3>添加优惠券</h3>
-        <button mat-icon-button (click)="closeCouponsModal()">
+        <button type="button" mat-icon-button (click)="closeCouponsModal()">
           <mat-icon>close</mat-icon>
         </button>
       </div>
@@ -178,21 +180,41 @@
         <form (ngSubmit)="addCoupon()">
           <div class="form-group">
             <mat-form-field appearance="outline">
-              <mat-label>优惠券代码</mat-label>
-              <input matInput [(ngModel)]="newCoupon.code" name="code" required>
+              <mat-label>优惠券ID</mat-label>
+              <input matInput [(ngModel)]="newCoupon.coupon_id" name="coupon_id" required placeholder="例如：COUPON202501">
             </mat-form-field>
           </div>
           <div class="form-group">
             <mat-form-field appearance="outline">
-              <mat-label>优惠券价值 (元)</mat-label>
-              <input type="number" matInput [(ngModel)]="newCoupon.value" name="value" required min="0" step="0.01">
+              <mat-label>优惠券名称</mat-label>
+              <input matInput [(ngModel)]="newCoupon.name" name="name" required placeholder="例如：新人专享优惠券">
             </mat-form-field>
           </div>
           <div class="form-group">
             <mat-form-field appearance="outline">
-              <mat-label>过期日期 (可选)</mat-label>
-              <input type="date" matInput [(ngModel)]="newCoupon.expiry_date" name="expiryDate">
+              <mat-label>优惠券描述</mat-label>
+              <textarea matInput [(ngModel)]="newCoupon.description" name="description" rows="2" placeholder="例如：满100减20，全场通用"></textarea>
             </mat-form-field>
+          </div>
+          <div class="form-group">
+            <mat-form-field appearance="outline">
+              <mat-label>优惠金额/折扣</mat-label>
+              <input type="number" matInput [(ngModel)]="newCoupon.discount" name="discount" required min="0" step="0.01" placeholder="例如：20">
+            </mat-form-field>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <mat-form-field appearance="outline">
+                <mat-label>开始日期</mat-label>
+                <input type="date" matInput [(ngModel)]="newCoupon.start_time" name="start_time" required>
+              </mat-form-field>
+            </div>
+            <div class="form-group">
+              <mat-form-field appearance="outline">
+                <mat-label>结束日期</mat-label>
+                <input type="date" matInput [(ngModel)]="newCoupon.end_time" name="end_time" required>
+              </mat-form-field>
+            </div>
           </div>
           <div class="form-actions">
             <button type="button" mat-button (click)="closeCouponsModal()">取消</button>

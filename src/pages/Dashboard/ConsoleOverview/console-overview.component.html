@@ -1,28 +1,84 @@
-<div class="dashboard-container">
-  <h2>控制台概览</h2>
-  
-  <!-- 最新日志部分 -->
-  <mat-card class="logs-card">
-    <mat-card-header>
-      <mat-card-title>最新日志</mat-card-title>
-    </mat-card-header>
+<div class="console-overview">
+  <mat-card class="welcome-card">
     <mat-card-content>
-      <div *ngIf="loading" class="loading">加载中...</div>
-      <div *ngIf="!loading && latestLogs.length === 0" class="no-logs">暂无日志记录</div>
-      <mat-list *ngIf="!loading && latestLogs.length > 0">
-        <mat-list-item *ngFor="let log of latestLogs; let i = index">
-          <div matListItemTitle>日志 {{ i + 1 }}</div>
-          <div matListItemLine>
-            <strong>时间:</strong> {{ log.created_at | date: 'yyyy-MM-dd HH:mm:ss' }}
-          </div>
-          <div matListItemLine *ngIf="log.content">
-            <strong>内容:</strong> {{ log.content }}
-          </div>
-          <div matListItemLine *ngIf="log.action">
-            <strong>操作:</strong> {{ log.action }}
-          </div>
-        </mat-list-item>
-      </mat-list>
+      <h2>销售助手控制台</h2>
+      <p>欢迎回来，{{ username || '管理员' }}！</p>
     </mat-card-content>
   </mat-card>
+
+  <div class="stats-grid">
+    <!-- 总对话数 -->
+    <div class="stat-card">
+      <div class="stat-icon conversation">
+        <mat-icon>chat</mat-icon>
+      </div>
+      <div class="stat-content">
+        <div class="stat-value">{{ stats.totalConversations }}</div>
+        <div class="stat-label">总对话数</div>
+      </div>
+    </div>
+
+    <!-- 待处理对话 -->
+    <div class="stat-card">
+      <div class="stat-icon pending">
+        <mat-icon>pending_actions</mat-icon>
+      </div>
+      <div class="stat-content">
+        <div class="stat-value">{{ stats.pendingConversations }}</div>
+        <div class="stat-label">待处理对话</div>
+      </div>
+    </div>
+
+    <!-- 客户总数 -->
+    <div class="stat-card">
+      <div class="stat-icon customer">
+        <mat-icon>people</mat-icon>
+      </div>
+      <div class="stat-content">
+        <div class="stat-value">{{ stats.totalCustomers }}</div>
+        <div class="stat-label">客户总数</div>
+      </div>
+    </div>
+
+    <!-- 平均响应时间 -->
+    <div class="stat-card">
+      <div class="stat-icon response">
+        <mat-icon>schedule</mat-icon>
+      </div>
+      <div class="stat-content">
+        <div class="stat-value">{{ stats.averageResponseTime }}s</div>
+        <div class="stat-label">平均响应时间</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 最近活动部分 -->
+  <div class="logs-section">
+    <h3>最近活动</h3>
+    <div class="logs-list">
+      <div *ngIf="loading" class="no-logs">
+        <mat-icon>hourglass_empty</mat-icon>
+        <span>加载中...</span>
+      </div>
+      <div *ngIf="!loading && latestLogs.length === 0" class="no-logs">
+        <mat-icon>info_outline</mat-icon>
+        <span>暂无活动记录</span>
+      </div>
+      <div *ngIf="!loading && latestLogs.length > 0">
+        <div class="log-item" *ngFor="let log of latestLogs.slice(0, 5)">
+          <div class="log-icon">
+            <mat-icon>{{ getLogIcon(log.action) }}</mat-icon>
+          </div>
+          <div class="log-info">
+            <div class="log-time">{{ log.created_at | date: 'yyyy-MM-dd HH:mm:ss' }}</div>
+            <div class="log-text">
+              <span class="log-user">{{ log.user?.username || '系统' }}</span>
+              <span class="log-action">{{ log.action || '执行了操作' }}</span>
+              <span *ngIf="log.content">- {{ log.content }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
